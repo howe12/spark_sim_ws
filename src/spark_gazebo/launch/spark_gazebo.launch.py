@@ -87,6 +87,7 @@ def generate_launch_description():
         arguments=[
             '-topic', 'robot_description',
             '-entity', 'spark',
+            '-package_to_model',
             '-x', x, '-y', y, '-z', z, '-Y', yaw,
             '-timeout', '60.0',
         ],
@@ -102,9 +103,18 @@ def generate_launch_description():
     )
 
     models_dir = os.path.join(pkg_share, 'models')
-    gazebo_model_path = models_dir
+    system_models_dir = '/usr/share/gazebo-11/models'
+    # spawn_entity --package_to_model rewrites package://... to model://...,
+    # which Gazebo resolves against the parent directory of each package share.
+    model_paths = [
+        models_dir,
+        system_models_dir,
+        os.path.dirname(get_package_share_directory('spark_description')),
+        os.path.dirname(get_package_share_directory('realsense2_description')),
+    ]
     if os.environ.get('GAZEBO_MODEL_PATH'):
-        gazebo_model_path += os.pathsep + os.environ['GAZEBO_MODEL_PATH']
+        model_paths.append(os.environ['GAZEBO_MODEL_PATH'])
+    gazebo_model_path = os.pathsep.join(model_paths)
     set_model_path = SetEnvironmentVariable('GAZEBO_MODEL_PATH', gazebo_model_path)
 
     teleop_terminal = ExecuteProcess(

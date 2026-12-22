@@ -2,7 +2,7 @@
 # Install Ubuntu/ROS 2 dependencies for spark_sim_ws.
 # Requires sudo unless run as root.
 
-set -euo pipefail
+set -eo pipefail
 
 WITH_RTABMAP=0
 DRY_RUN=0

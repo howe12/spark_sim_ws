@@ -10,7 +10,9 @@ if [ ! -f "$ROS_SETUP" ]; then
   exit 1
 fi
 
+set +u
 source "$ROS_SETUP"
+set -u
 
 echo "== workspace: $WS_DIR"
 echo "== distro: ${ROS_DISTRO:-unknown}"

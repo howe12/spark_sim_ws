@@ -1,7 +1,9 @@
 # Spark 最小仿真工作区
 
-更新时间：2026-12-22  
+更新时间：2026-12-23
 定位：只运行 Gazebo 仿真，不包含 Spark 硬件驱动、机械臂、真实相机/雷达驱动。
+
+WSL2（Windows + WSLg）部署见 [WSL_DEPLOYMENT.md](WSL_DEPLOYMENT.md)。
 
 ## 1. 包集合
 
@@ -13,7 +15,7 @@ src/
 └── realsense2_description/ 仿真相机 xacro 与 mesh
 ```
 
-`spark_nav_planner` 是当前 teacher 版 Nav2 参数使用的自定义 smoother。  
+`spark_nav_planner` 是当前 teacher 版 Nav2 参数使用的自定义 smoother。
 如果只想跑基础仿真，也可以临时改用 Nav2 默认 `SimpleSmoother`，但先不要删，避免行为变化。
 
 ## 2. 不包含的东西
@@ -39,6 +41,8 @@ Gazebo Classic 11
 ```
 
 注意：要使用 Gazebo Classic 11，不是 Gazebo Sim / gz-sim。
+
+在 Windows 上使用 WSL 时，要求 WSL2 + Ubuntu 22.04 + WSLg，并建议给默认 teleop 终端安装 `gnome-terminal`、启动用户态 D-Bus；完整要求、步骤与排障见 [WSL_DEPLOYMENT.md](WSL_DEPLOYMENT.md)。
 
 主要软件依赖：
 
@@ -94,7 +98,7 @@ ros-humble-slam-toolbox
 ros-humble-cartographer-ros
 ```
 
-并校验 `gazebo_ros`、`gazebo_plugins`、`gzserver` 等是否可用。  
+并校验 `gazebo_ros`、`gazebo_plugins`、`gzserver` 等是否可用。
 需要 sudo，脚本会在没有 root 权限时调用 sudo。
 
 ### 4.2 构建工作区
@@ -132,12 +136,53 @@ source install/setup.bash
 
 `realsense2_description` 使用 Spark 的 D435 xacro。当前雷达已改为简单圆柱几何体，不再需要 `ydlidar_ros2_driver`。
 
+### 4.3 WSL2 快速流程
+
+适用：WSL2 + Ubuntu 22.04 + WSLg + 已安装 ROS 2 Humble。详细说明、私有仓库导入、teleop 的 D-Bus 配置、镜像加速及排障见 [WSL_DEPLOYMENT.md](WSL_DEPLOYMENT.md)。
+
+在 WSL 终端中：
+
+```bash
+cd ~/spark_sim_ws
+
+# 安装 Gazebo Classic 11、Nav2、SLAM 等依赖
+bash scripts/install_deps.sh
+
+# 仅首次需要；普通用户执行 rosdep init 时加 sudo
+rosdep init
+rosdep update
+
+# 补齐 xacro / rtabmap_ros 等 package.xml 依赖并构建 4 个包
+bash scripts/bootstrap.sh
+```
+
+构建成功后打开新的 WSL 终端，或重新加载环境：
+
+```bash
+source /opt/ros/humble/setup.bash
+source ~/spark_sim_ws/install/setup.bash
+```
+
+WSL 中优先使用无界面模式做检查（仍需要可用的 WSLg/OpenGL 渲染环境）：
+
+```bash
+# 无界面轻量仿真
+ros2 launch spark_gazebo spark_gazebo.launch.py \
+  gui:=false rviz:=false teleop:=false
+
+# 无界面仿真 + SLAM
+ros2 launch spark_gazebo slam_2d_with_sim.launch.py \
+  gui:=false slam_rviz:=false teleop:=false
+```
+
+完整 GUI 仿真需要 WSLg；默认 `teleop:=true` 还依赖 `gnome-terminal` 与用户态 D-Bus，尚未配置时请使用 `teleop:=false`。
+
 ## 5. 启动
 
 ### 普通仿真
 
 ```bash
-source /home/<user>/spark_sim_ws/install/setup.bash
+source ~/spark_sim_ws/install/setup.bash
 ros2 launch spark_gazebo spark_gazebo.launch.py
 ```
 
@@ -149,6 +194,8 @@ Gazebo GUI
 RViz
 teleop 终端
 ```
+
+WSL 中默认 teleop 终端依赖 `gnome-terminal` 与用户态 D-Bus；若不需要或尚未配置，使用下面的轻量模式，或把 `teleop:=false` 加到启动命令。
 
 轻量模式：
 
@@ -210,7 +257,7 @@ ros2 topic echo /map --once
 
 ## 7. 抽取边界
 
-这个工作区只保证仿真运行。  
+这个工作区只保证仿真运行。
 如果部署到一台没有 Spark 硬件的新设备，推荐只复制这三个包；不要复制整个 `spark_humble`。
 
 如果以后进一步精简：
@@ -222,22 +269,20 @@ ros2 topic echo /map --once
 不用 RTAB/Cartographer → 去掉对应依赖和 launch
 ```
 
-## 8. 当前未包含的验证
+## 8. 验证状态与未覆盖项
 
-当前工作区建立后还需要在目标机执行：
+WSL2（Ubuntu 22.04 + WSLg）已完成依赖安装、4 包构建、Gazebo/RViz 启动、`/scan`、`/odom`、仿真 + SLAM、`/map` 和 teleop 终端的运行验证；要求、步骤和排障沉淀在 [WSL_DEPLOYMENT.md](WSL_DEPLOYMENT.md)，本次记录见 [VALIDATION.md](VALIDATION.md)。
+
+本轮尚未做端到端运行验证：
 
 ```text
-[ ] rosdep 安装成功
-[ ] colcon build 成功
-[ ] 普通仿真启动
-[ ] /scan /odom 有数据
 [ ] Nav2 四点导航
-[ ] slam_2d_with_sim 启动
-[ ] /map 有数据
+[ ] camera:=true 的 D435 深度相机仿真
+[ ] Cartographer / RTAB-Map 实际建图
 ```
 
-本地当前开发机缺 `gazebo_ros`，需要先补依赖或在 Spark 上验证。
+Spark 设备上的 Gazebo 崩溃是独立的历史问题，尚未在 Spark 上复测。
 
 ## 9. 验证记录
 
-见 `VALIDATION.md`。当前已确认 4 个包可以编译；Spark 上启动时遇到 Gazebo `gzserver` 退出码 -11，原工作区也可复现，需要单独排查渲染环境。
+见 [VALIDATION.md](VALIDATION.md)。已确认 4 个包可以编译；WSL2 上已打通无界面仿真、GUI 仿真和 SLAM `/map` 验证。Spark 上启动时曾遇到 Gazebo `gzserver` 退出码 -11，原工作区也可复现，仍需在 Spark 上单独排查渲染环境。
