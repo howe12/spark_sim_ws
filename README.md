@@ -204,6 +204,27 @@ ros2 launch spark_gazebo spark_gazebo.launch.py \
   gui:=false rviz:=false teleop:=false
 ```
 
+### 键盘控制与自动停车
+
+launch 默认启动 `cmd_vel_watchdog`，参数 `cmd_vel_timeout` 默认 `0.8` 秒：
+
+```text
+按住方向键（终端自动重复）→ 持续有 /cmd_vel → 机器人正常移动
+松开按键 → 0.8 秒内没有新的 /cmd_vel → watchdog 发布零速度 → 机器人停下
+```
+
+原因：Gazebo 的 `diff_drive` 插件会一直执行最后一条 `/cmd_vel`，而终端键盘没有“抬键”事件；`0.8 s` 大于 X11 默认按键重复延迟（500 ms），避免按住时误触发停车。
+
+调整或关闭：
+
+```bash
+# 更快停车（注意可能和按键重复延迟冲突）
+ros2 launch spark_gazebo spark_gazebo.launch.py cmd_vel_timeout:=0.6
+
+# 关闭超时停车（恢复旧行为，不推荐）
+ros2 launch spark_gazebo spark_gazebo.launch.py cmd_vel_timeout:=0.0
+```
+
 ### 仿真 + SLAM
 
 ```bash
@@ -294,14 +315,15 @@ Spark 设备上的 Gazebo 崩溃是独立的历史问题，尚未在 Spark 上�
 - [TEST_MATRIX.md](TEST_MATRIX.md)：功能列表、测试命令、预期输出、通过标准、当前状态
 - [test_matrix.csv](test_matrix.csv)：机器可读版本，便于记录和统计
 
-当前状态（以 TEST_MATRIX.md 为准，共 19 项）：
+当前状态（以 TEST_MATRIX.md 为准，共 20 项）：
 
 ```text
-已通过（WSL2 验证）：7 项
+已通过（WSL2 + 本机）：8 项
   A-01 依赖安装、A-02 编译、B-01 基础仿真（GUI）、B-02 无界面启动、
-  B-03 一键仿真 + SLAM、C-01 传感器话题、D-01 slam_toolbox 2D
+  B-03 一键仿真 + SLAM、C-01 传感器话题、D-01 slam_toolbox 2D、
+  C-05 cmd_vel 超时自动停车
 部分通过：1 项
-  C-04 teleop 终端已启动，运动响应未单独验证
+  C-04 teleop 终端/键盘节点已启动，实际按键未自动化测试
 未测：11 项
   C-02 TF、C-03 D435 相机、D-02 Cartographer、D-03 RTAB-Map、
   D-04 Nav2 四点导航、D-05 自动绕圈、E-01/E-02 地图保存、

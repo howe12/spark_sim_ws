@@ -15,11 +15,12 @@
 ## 1. 当前结论
 
 ```text
-已通过（WSL2）：7 项
+已通过（WSL2 + 本机）：8 项
   A-01 依赖安装、A-02 编译、B-01 基础仿真、B-02 无界面启动、
-  B-03 仿真 + SLAM、C-01 传感器话题、D-01 slam_toolbox 2D
+  B-03 仿真 + SLAM、C-01 传感器话题、D-01 slam_toolbox 2D、
+  C-05 cmd_vel 超时自动停车
 部分通过：1 项
-  C-04 teleop 终端已启动，运动响应未单独验证
+  C-04 teleop 终端与键盘节点；实际按键事件未自动化测试
 未测：11 项
   C-02 TF、C-03 D435 相机、D-02 Cartographer、D-03 RTAB-Map、
   D-04 Nav2 四点导航、D-05 自动绕圈、E-01/E-02 地图保存、
@@ -43,7 +44,8 @@ Spark 设备：gzserver 退出码 -11，尚待排查
 | C-01 | 传感器话题 | `ros2 topic hz` | `/scan` `/odom` `/imu_data` `/clock` 持续发布 | 已通过（WSL2） |
 | C-02 | TF 链 | `tf2_echo` | `base_footprint→laser_frame→camera` 可查 | 未测 |
 | C-03 | D435 相机 | `camera:=true` | 彩色/深度话题有数据 | 未测 |
-| C-04 | 键盘遥控 | `teleop_twist_keyboard` | `/cmd_vel` 有输出，`/odom` 变化 | 部分通过（终端已启动，运动响应未单独验证） |
+| C-04 | 键盘遥控 | `teleop_twist_keyboard` | `/cmd_vel` 有输出，`/odom` 变化 | 部分通过（终端/节点已启动；实际按键未自动化验证） |
+| C-05 | cmd_vel 超时停车 | `cmd_vel_watchdog`，`cmd_vel_timeout` | 停止发指令后 0.8s 内发零速度并停车 | 已通过（本机单次/连续指令实测） |
 | D-01 | slam_toolbox 2D | `slam_2d.launch.py` / `slam_2d_with_sim.launch.py` | 建图成功，`/map` 可保存 | 已通过（WSL2 `/map` 138×124） |
 | D-02 | Cartographer 2D | `cartographer_2d.launch.py` | 建图成功，可保存 | 未测 |
 | D-03 | RTAB-Map 3D | `slam_rtabmap.launch.py` | 依赖 `camera:=true`，数据库生成 | 未测 |
@@ -223,6 +225,29 @@ ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist \
 ```
 
 通过标准：`/odom` 位置/朝向随指令变化，机器人无异常抖动。
+
+#### C-05 cmd_vel 超时自动停车
+
+`spark_gazebo.launch.py` 默认启动 `cmd_vel_watchdog`，默认 0.8 秒超时。
+
+验证：
+
+```bash
+ros2 launch spark_gazebo spark_gazebo.launch.py gui:=false rviz:=false teleop:=false
+ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2}}"
+ros2 topic echo /odom --once --field pose.pose.position
+sleep 1.5
+ros2 topic echo /odom --once --field pose.pose.position
+```
+
+通过标准：一次非零指令后机器人在 0.8 秒内自动停车（后续 `/odom` 位置基本不再变化），日志出现 `no /cmd_vel for 0.80s, publishing zero velocity`。
+
+调整：
+
+```bash
+ros2 launch spark_gazebo spark_gazebo.launch.py cmd_vel_timeout:=0.6
+ros2 launch spark_gazebo spark_gazebo.launch.py cmd_vel_timeout:=0.0   # 关闭
+```
 
 ### D. SLAM 与导航
 

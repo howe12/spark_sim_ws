@@ -30,6 +30,7 @@ install(PROGRAMS
   scripts/save_rtabmap.sh
   scripts/drive_classroom_loop.py
   scripts/nav2_classroom_goal.py
+  scripts/cmd_vel_watchdog.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

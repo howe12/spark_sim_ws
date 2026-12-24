@@ -28,6 +28,7 @@ def generate_launch_description():
     y = LaunchConfiguration('y')
     z = LaunchConfiguration('z')
     yaw = LaunchConfiguration('yaw')
+    cmd_vel_timeout = LaunchConfiguration('cmd_vel_timeout')
 
     camera = LaunchConfiguration('camera')
     robot_description = ParameterValue(
@@ -53,6 +54,8 @@ def generate_launch_description():
         DeclareLaunchArgument('z', default_value='0.02'),
         DeclareLaunchArgument('yaw', default_value='1.5708',
                               description='Initial yaw of the robot (rad, default facing +Y)'),
+        DeclareLaunchArgument('cmd_vel_timeout', default_value='0.8',
+                              description='Publish zero /cmd_vel if no command arrives for this many seconds (0 disables)'),
     ]
 
     gzserver = IncludeLaunchDescription(
@@ -131,6 +134,17 @@ def generate_launch_description():
         condition=IfCondition(teleop),
     )
 
+    cmd_vel_watchdog = Node(
+        package='spark_gazebo',
+        executable='cmd_vel_watchdog.py',
+        name='cmd_vel_watchdog',
+        output='screen',
+        parameters=[{
+            'timeout': ParameterValue(cmd_vel_timeout, value_type=float),
+            'use_sim_time': ParameterValue(use_sim_time, value_type=bool),
+        }],
+    )
+
     return LaunchDescription(declared_arguments + [
         set_model_path,
         gzserver,
@@ -139,4 +153,5 @@ def generate_launch_description():
         robot_state_publisher,
         spawn_entity,
         rviz_node,
+        cmd_vel_watchdog,
     ])

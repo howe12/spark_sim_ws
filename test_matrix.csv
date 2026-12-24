@@ -8,6 +8,7 @@ C-01,传感器,传感器话题,ros2 topic hz /scan; ros2 topic hz /odom; ros2 to
 C-02,传感器,TF 链,ros2 run tf2_ros tf2_echo base_footprint laser_frame,base_footprint→laser_frame 可查,TF 存在,未测,
 C-03,传感器,D435 相机,ros2 launch spark_gazebo spark_gazebo.launch.py camera:=true ...,/camera/color/image_raw 等有数据,相机话题有数据,未测,D435 未做端到端验证
 C-04,控制,键盘遥控,ros2 run teleop_twist_keyboard teleop_twist_keyboard,/cmd_vel 有输出，/odom 变化,机器人响应指令,部分通过,WSL2 teleop 终端与节点启动；运动响应未单独验证
+C-05,控制,cmd_vel 超时自动停车,cmd_vel_watchdog（launch 默认启用，cmd_vel_timeout=0.8）,停止发送指令 0.8s 内发布零速度,机器人自动停车，/odom 不再变化,已通过,本机单次与连续指令实测通过
 D-01,SLAM,slam_toolbox 2D,ros2 launch spark_gazebo slam_2d.launch.py,建图成功，/map 可保存,/map 有数据,已通过,WSL2 /slam_toolbox 发布 /map
 D-02,SLAM,Cartographer 2D,ros2 launch spark_gazebo cartographer_2d.launch.py,建图成功，可保存,地图可保存,未测,
 D-03,SLAM,RTAB-Map 3D,ros2 launch spark_gazebo slam_rtabmap.launch.py,数据库生成，无报错退出,RTAB-Map 正常,未测,需 camera:=true
