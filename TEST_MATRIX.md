@@ -15,15 +15,15 @@
 ## 1. 当前结论
 
 ```text
-已通过（WSL2 + 本机）：8 项
+已通过（WSL2 + 本机）：9 项
   A-01 依赖安装、A-02 编译、B-01 基础仿真、B-02 无界面启动、
   B-03 仿真 + SLAM、C-01 传感器话题、D-01 slam_toolbox 2D、
-  C-05 cmd_vel 超时自动停车
+  C-05 cmd_vel 超时自动停车、E-01 保存 2D 地图
 部分通过：1 项
   C-04 teleop 终端与键盘节点；实际按键事件未自动化测试
-未测：11 项
+未测：10 项
   C-02 TF、C-03 D435 相机、D-02 Cartographer、D-03 RTAB-Map、
-  D-04 Nav2 四点导航、D-05 自动绕圈、E-01/E-02 地图保存、
+  D-04 Nav2 四点导航、D-05 自动绕圈、E-02 RTAB-Map 数据库保存、
   E-03 多场景、E-04 课程版本切换、F-01 性能
 Spark 设备：gzserver 退出码 -11，尚待排查
 ```
@@ -51,7 +51,7 @@ Spark 设备：gzserver 退出码 -11，尚待排查
 | D-03 | RTAB-Map 3D | `slam_rtabmap.launch.py` | 依赖 `camera:=true`，数据库生成 | 未测 |
 | D-04 | Nav2 四点导航 | `nav2_classroom.launch.py` + `nav2_classroom_goal.py` | 四段均 `SUCCEEDED` | 未测 |
 | D-05 | 自动绕圈 | `drive_classroom_loop.py` | 完成 5 段路径并停止 | 未测 |
-| E-01 | 保存 2D 地图 | `save_2d_map.sh` | 生成 `.pgm` + `.yaml` | 未测 |
+| E-01 | 保存 2D 地图 | `save_2d_map.sh` | 生成 `.pgm` + `.yaml` | 已通过（本机保存到工作区 maps/） |
 | E-02 | 保存 RTAB-Map 数据库 | `save_rtabmap.sh` | 生成 `.db` | 未测 |
 | E-03 | 多场景切换 | `world:=...` | 指定 world 正常加载 | 未测 |
 | E-04 | 课程版本切换 | `course/apply_version.sh student|teacher` | 配置切换成功，重启后生效 | 未测 |
@@ -338,20 +338,20 @@ ros2 run spark_gazebo drive_classroom_loop.py
 ros2 run spark_gazebo save_2d_map.sh
 ```
 
-输出目录默认：
-
-```text
-~/Music/spark_humble/src/spark_gazebo/maps/
-```
-
-在这个工作区里可指定目录：
+必须在 SLAM 还没停止（未按 Ctrl-C）时执行。默认保存到当前工作区下的 `maps/`：
 
 ```bash
-bash src/spark_gazebo/scripts/save_2d_map.sh \
-  "$(ros2 pkg prefix spark_gazebo)/share/spark_gazebo/maps" classroom_2d
+ros2 run spark_gazebo save_2d_map.sh
+# 生成 maps/classroom_slam.pgm + maps/classroom_slam.yaml
 ```
 
-通过标准：生成 `.pgm` 和 `.yaml`。
+指定目录和名称：
+
+```bash
+ros2 run spark_gazebo save_2d_map.sh /path/to/maps my_map
+```
+
+通过标准：生成 `.pgm` 和 `.yaml`，且文件可被 map_server / Nav2 加载。
 
 #### E-02 保存 RTAB-Map 数据库
 

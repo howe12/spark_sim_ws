@@ -13,7 +13,8 @@ def generate_launch_description():
     pkg_share = get_package_share_directory('spark_gazebo')
     nav2_share = get_package_share_directory('nav2_bringup')
 
-    map_yaml = os.path.join(pkg_share, 'maps', 'classroom_low_lidar.yaml')
+    default_map = os.path.join(pkg_share, 'maps', 'classroom_low_lidar.yaml')
+    map_yaml = LaunchConfiguration('map')
     params_file = os.path.join(pkg_share, 'config', 'nav2_params.yaml')
     rviz_config = os.path.join(pkg_share, 'rviz', 'nav2_classroom.rviz')
     bt_xml = os.path.join(pkg_share, 'behavior_trees', 'navigate_to_pose_smoothed.xml')
@@ -26,6 +27,10 @@ def generate_launch_description():
     )
 
     rviz = LaunchConfiguration('rviz')
+
+    declare_map = DeclareLaunchArgument(
+        'map', default_value=default_map,
+        description='Map YAML file to load (e.g. ~/spark_sim_ws/maps/classroom_slam.yaml)')
 
     declare_rviz = DeclareLaunchArgument(
         'rviz', default_value='false', description='Start RViz2')
@@ -53,4 +58,4 @@ def generate_launch_description():
         condition=IfCondition(rviz),
     )
 
-    return LaunchDescription([declare_rviz, bringup, rviz_node])
+    return LaunchDescription([declare_map, declare_rviz, bringup, rviz_node])

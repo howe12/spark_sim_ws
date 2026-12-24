@@ -14,7 +14,7 @@ D-02,SLAM,Cartographer 2D,ros2 launch spark_gazebo cartographer_2d.launch.py,建
 D-03,SLAM,RTAB-Map 3D,ros2 launch spark_gazebo slam_rtabmap.launch.py,数据库生成，无报错退出,RTAB-Map 正常,未测,需 camera:=true
 D-04,导航,Nav2 四点导航,ros2 launch spark_gazebo nav2_classroom.launch.py rviz:=true; ros2 run spark_gazebo nav2_classroom_goal.py,四段均 SUCCEEDED,四段全部成功，lifecycle active,未测,
 D-05,SLAM,自动绕圈,ros2 run spark_gazebo drive_classroom_loop.py,完成 5 段并停止,输出 classroom loop done,未测,
-E-01,地图,保存 2D 地图,bash src/spark_gazebo/scripts/save_2d_map.sh,生成 .pgm 和 .yaml,文件存在,未测,
+E-01,地图,保存 2D 地图,bash src/spark_gazebo/scripts/save_2d_map.sh,生成 .pgm 和 .yaml,文件存在,已通过,本机实测：默认保存到工作区 maps/classroom_slam.pgm/.yaml
 E-02,地图,保存 RTAB-Map 数据库,ros2 run spark_gazebo save_rtabmap.sh,生成 .db,数据库文件存在,未测,
 E-03,场景,多场景切换,ros2 launch spark_gazebo spark_gazebo.launch.py world:=...,指定 world 正常加载,world 可启动,未测,spark_house 需 turtlebot3_house
 E-04,课程,学生/教师版本切换,bash course/apply_version.sh student|teacher,配置切换成功,重启后生效,未测,

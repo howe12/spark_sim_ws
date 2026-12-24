@@ -29,6 +29,8 @@ def generate_launch_description():
     z = LaunchConfiguration('z')
     yaw = LaunchConfiguration('yaw')
     cmd_vel_timeout = LaunchConfiguration('cmd_vel_timeout')
+    teleop_speed = LaunchConfiguration('teleop_speed')
+    teleop_turn = LaunchConfiguration('teleop_turn')
 
     camera = LaunchConfiguration('camera')
     robot_description = ParameterValue(
@@ -56,6 +58,10 @@ def generate_launch_description():
                               description='Initial yaw of the robot (rad, default facing +Y)'),
         DeclareLaunchArgument('cmd_vel_timeout', default_value='0.8',
                               description='Publish zero /cmd_vel if no command arrives for this many seconds (0 disables)'),
+        DeclareLaunchArgument('teleop_speed', default_value='0.3',
+                              description='Initial linear speed (m/s) for keyboard teleop'),
+        DeclareLaunchArgument('teleop_turn', default_value='0.6',
+                              description='Initial angular speed (rad/s) for keyboard teleop'),
     ]
 
     gzserver = IncludeLaunchDescription(
@@ -128,7 +134,9 @@ def generate_launch_description():
         cmd=[
             'gnome-terminal', '--window', '--title=Spark Teleop', '--',
             'bash', '-lc',
-            'exec ros2 run teleop_twist_keyboard teleop_twist_keyboard',
+            ['exec ros2 run teleop_twist_keyboard teleop_twist_keyboard',
+             ' --ros-args -p speed:=', teleop_speed,
+             ' -p turn:=', teleop_turn],
         ],
         output='screen',
         condition=IfCondition(teleop),

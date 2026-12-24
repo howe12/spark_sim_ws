@@ -67,6 +67,7 @@ def generate_launch_description():
 
     slam = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(slam_launch),
+        launch_arguments={'rviz': 'false'}.items(),  # use the SLAM RViz below
     )
 
     slam_rviz = Node(

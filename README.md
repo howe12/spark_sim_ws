@@ -215,6 +215,13 @@ launch 默认启动 `cmd_vel_watchdog`，参数 `cmd_vel_timeout` 默认 `0.8` �
 
 原因：Gazebo 的 `diff_drive` 插件会一直执行最后一条 `/cmd_vel`，而终端键盘没有“抬键”事件；`0.8 s` 大于 X11 默认按键重复延迟（500 ms），避免按住时误触发停车。
 
+默认键盘速度也调低为适合建模/建图的 `0.3 m/s`、`0.6 rad/s`，避免默认 `0.5 m/s`、`1.0 rad/s` 在课桌间快速转向造成 SLAM 失配。可在启动时调整：
+
+```bash
+ros2 launch spark_gazebo spark_gazebo.launch.py \
+  teleop_speed:=0.25 teleop_turn:=0.5
+```
+
 调整或关闭：
 
 ```bash
@@ -283,6 +290,44 @@ Add → Map       → Topic: /map
 ```
 
 注意：`urdf.rviz` 默认 Fixed Frame 是 `base_link`，看不到地图；`/map` 要等 `slam_toolbox` 启动并收到有效扫描后才出现。
+
+### 保存地图
+
+在 **不要先按 Ctrl-C 停掉 SLAM** 的情况下，另开终端保存当前 `/map`：
+
+```bash
+ros2 run spark_gazebo save_2d_map.sh
+```
+
+默认保存到当前工作区下的 `maps/`：
+
+```text
+maps/classroom_slam.pgm
+maps/classroom_slam.yaml
+```
+
+也可以指定目录和名称：
+
+```bash
+ros2 run spark_gazebo save_2d_map.sh /path/to/maps my_map
+```
+
+说明：
+
+```text
+1. /map 只在 slam_toolbox 运行时存在，先保存，再停止 SLAM
+2. 保存后可以用 map_server 或 Nav2 直接加载 .yaml
+3. 需要继续在已保存地图上建图，而不是新建一张地图时，另存 SLAM 轨迹/pose graph，仅保存 pgm/yaml 不包含历史位姿图
+```
+
+保存后用于 Nav2：
+
+```bash
+ros2 launch spark_gazebo nav2_classroom.launch.py \
+  map:=$PWD/maps/classroom_slam.yaml rviz:=true
+```
+
+启动 `slam_2d.launch.py` 时终端也会打印这条保存提示。
 
 ### Nav2
 
@@ -364,15 +409,15 @@ Spark 设备上的 Gazebo 崩溃是独立的历史问题，尚未在 Spark 上�
 当前状态（以 TEST_MATRIX.md 为准，共 20 项）：
 
 ```text
-已通过（WSL2 + 本机）：8 项
+已通过（WSL2 + 本机）：9 项
   A-01 依赖安装、A-02 编译、B-01 基础仿真（GUI）、B-02 无界面启动、
   B-03 一键仿真 + SLAM、C-01 传感器话题、D-01 slam_toolbox 2D、
-  C-05 cmd_vel 超时自动停车
+  C-05 cmd_vel 超时自动停车、E-01 保存 2D 地图
 部分通过：1 项
   C-04 teleop 终端/键盘节点已启动，实际按键未自动化测试
-未测：11 项
+未测：10 项
   C-02 TF、C-03 D435 相机、D-02 Cartographer、D-03 RTAB-Map、
-  D-04 Nav2 四点导航、D-05 自动绕圈、E-01/E-02 地图保存、
+  D-04 Nav2 四点导航、D-05 自动绕圈、E-02 RTAB-Map 数据库保存、
   E-03 多场景、E-04 课程版本切换、F-01 性能
 Spark 设备：
   gzserver exit code -11，尚待单独排查
@@ -417,6 +462,37 @@ PATH=/usr/bin:/bin:$PATH ros2 launch spark_gazebo spark_gazebo.launch.py
 ros2 node list | grep -E 'gazebo|robot_state'
 ros2 topic echo /odom --once
 ```
+
+### 地图有重影/偏移（看起来像漂移）
+
+`slam_toolbox` 的地图会随机器人移动增量拼接；如果转向过快、碰撞或尚未完成回环，墙面会出现错位/重影。建议：
+
+```text
+1. 建图时降低速度：默认 teleop 已是 0.3 m/s、0.6 rad/s；更慢可用
+   ros2 launch spark_gazebo spark_gazebo.launch.py teleop_speed:=0.2 teleop_turn:=0.4
+2. 避免急转和撞桌角；碰撞后先停下，让扫描匹配重新稳定
+3. 尽量走完整回路并回到已建图区域，等待回环闭合/地图更新
+4. 建图前重启 slam_2d.launch.py，避免在旧地图或错误位姿上继续
+5. 如果只是保存一张新地图，建议用较慢速度重新走一次完整性更高的路线
+```
+
+可以用提前验证过的自动绕圈脚本建图：
+
+```bash
+ros2 launch spark_gazebo spark_gazebo.launch.py gui:=false rviz:=false teleop:=false
+ros2 launch spark_gazebo slam_2d.launch.py
+ros2 run spark_gazebo drive_classroom_loop.py
+```
+
+模拟中 `diff_drive` 的里程计默认来自 Gazebo 真值（`odometry_source` 默认 1 = WORLD），所以持续重影主要还是扫描匹配/行驶方式问题。必要时可检查 `config/slam_toolbox_2d.yaml` 中的：
+
+```text
+minimum_time_interval
+minimum_travel_distance
+minimum_travel_heading
+```
+
+当前配置是 `0.2 s / 0.15 m / 0.15 rad`；这是为了保证建图更新频率与 CPU 负载的折中。
 
 ### SLAM 的 RViz 里没有 scan/map
 
