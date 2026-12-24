@@ -294,24 +294,18 @@ Spark 设备上的 Gazebo 崩溃是独立的历史问题，尚未在 Spark 上�
 - [TEST_MATRIX.md](TEST_MATRIX.md)：功能列表、测试命令、预期输出、通过标准、当前状态
 - [test_matrix.csv](test_matrix.csv)：机器可读版本，便于记录和统计
 
-当前状态（以 TEST_MATRIX.md 为准）：
+当前状态（以 TEST_MATRIX.md 为准，共 19 项）：
 
 ```text
-已通过（WSL2 验证）：
-  A-01 依赖安装
-  A-02 编译
-  B-01 基础仿真（GUI）
-  B-02 无界面轻量启动
-  B-03 一键仿真 + SLAM
-  C-01 传感器话题（/scan /odom /imu_data /clock）
-  D-01 slam_toolbox 2D
-  C-04 teleop 终端启动
-
-未测：
+已通过（WSL2 验证）：7 项
+  A-01 依赖安装、A-02 编译、B-01 基础仿真（GUI）、B-02 无界面启动、
+  B-03 一键仿真 + SLAM、C-01 传感器话题、D-01 slam_toolbox 2D
+部分通过：1 项
+  C-04 teleop 终端已启动，运动响应未单独验证
+未测：11 项
   C-02 TF、C-03 D435 相机、D-02 Cartographer、D-03 RTAB-Map、
   D-04 Nav2 四点导航、D-05 自动绕圈、E-01/E-02 地图保存、
   E-03 多场景、E-04 课程版本切换、F-01 性能
-
-阻塞（Spark 设备）：
-  gzserver exit code -11，尚待在 Spark 上排查
+Spark 设备：
+  gzserver exit code -11，尚待单独排查
 ```

@@ -6,6 +6,7 @@
 
 ```text
 已通过   已实际执行并满足全部通过标准
+部分通过 已执行一部分，但未完成完整验收
 未测     尚未执行，或当前环境无法执行
 阻塞     受已有问题影响，执行会失败（当前为 gzserver -11）
 未执行   脚本/流程存在，但还没有实际运行
@@ -14,11 +15,19 @@
 ## 1. 当前结论
 
 ```text
-已通过：编译（本地 + Spark，4 个包）
-未测：传感器、TF、teleop、SLAM、Nav2、地图、多场景
-阻塞：仿真启动（Spark 上 gzserver -11；本机缺 gazebo_ros/gzserver）
+已通过（WSL2）：7 项
+  A-01 依赖安装、A-02 编译、B-01 基础仿真、B-02 无界面启动、
+  B-03 仿真 + SLAM、C-01 传感器话题、D-01 slam_toolbox 2D
+部分通过：1 项
+  C-04 teleop 终端已启动，运动响应未单独验证
+未测：11 项
+  C-02 TF、C-03 D435 相机、D-02 Cartographer、D-03 RTAB-Map、
+  D-04 Nav2 四点导航、D-05 自动绕圈、E-01/E-02 地图保存、
+  E-03 多场景、E-04 课程版本切换、F-01 性能
+Spark 设备：gzserver 退出码 -11，尚待排查
 ```
 
+> 已通过项来自 WSL2（Windows 本机 WSLg）实测，详见 `WSL_DEPLOYMENT.md` 和 `VALIDATION.md`。  
 > 本机 `/develop/Feishu-DSH` 还缺 `gazebo`、`gazebo_ros`、`gazebo_plugins`、`rtabmap_ros`（RTAB 才需要）。  
 > Spark `/home/spark/spark_sim_ws` 已编译成功，但 `gzserver` 启动后退出码 `-11`，原 `spark_humble` 工作区同样复现。
 
@@ -26,16 +35,16 @@
 
 | 编号 | 功能 | 关键入口 | 通过标准 | 当前状态 |
 |---|---|---|---|---|
-| A-01 | 安装 Gazebo/ROS 依赖 | `bash scripts/install_deps.sh` | 脚本退出 0；`gzserver`、`gazebo_ros` 可用 | 未执行（本机需要 sudo 密码） |
-| A-02 | 构建工作区 | `bash scripts/bootstrap.sh` | `colcon build` 4 包成功 | 编译已通过；`bootstrap.sh` 未完整实测 |
-| B-01 | 基础仿真启动 | `ros2 launch spark_gazebo spark_gazebo.launch.py` | Gazebo 启动，`spark` 生成，界面/话题正常 | 阻塞（Spark `gzserver -11`） |
-| B-02 | 无界面轻量启动 | `gui:=false rviz:=false teleop:=false` | `gzserver` 存活，`/scan` `/odom` 有数据 | 阻塞（同上） |
-| B-03 | 一键仿真 + SLAM | `slam_2d_with_sim.launch.py` | `/map` 有数据，RViz 显示地图 | 阻塞（同上） |
-| C-01 | 传感器话题 | `ros2 topic hz` | `/scan` `/odom` `/imu_data` `/clock` 持续发布 | 未测 |
+| A-01 | 安装 Gazebo/ROS 依赖 | `bash scripts/install_deps.sh` | 脚本退出 0；`gzserver`、`gazebo_ros` 可用 | 已通过（WSL2） |
+| A-02 | 构建工作区 | `bash scripts/bootstrap.sh` | `colcon build` 4 包成功 | 已通过（WSL2/本地/Spark） |
+| B-01 | 基础仿真启动 | `ros2 launch spark_gazebo spark_gazebo.launch.py` | Gazebo 启动，`spark` 生成，界面/话题正常 | 已通过（WSL2 GUI）；Spark 阻塞 |
+| B-02 | 无界面轻量启动 | `gui:=false rviz:=false teleop:=false` | `gzserver` 存活，`/scan` `/odom` 有数据 | 已通过（WSL2） |
+| B-03 | 一键仿真 + SLAM | `slam_2d_with_sim.launch.py` | `/map` 有数据，RViz 显示地图 | 已通过（WSL2） |
+| C-01 | 传感器话题 | `ros2 topic hz` | `/scan` `/odom` `/imu_data` `/clock` 持续发布 | 已通过（WSL2） |
 | C-02 | TF 链 | `tf2_echo` | `base_footprint→laser_frame→camera` 可查 | 未测 |
 | C-03 | D435 相机 | `camera:=true` | 彩色/深度话题有数据 | 未测 |
-| C-04 | 键盘遥控 | `teleop_twist_keyboard` | `/cmd_vel` 有输出，`/odom` 变化 | 未测 |
-| D-01 | slam_toolbox 2D | `slam_2d.launch.py` | 建图成功，`/map` 可保存 | 未测 |
+| C-04 | 键盘遥控 | `teleop_twist_keyboard` | `/cmd_vel` 有输出，`/odom` 变化 | 部分通过（终端已启动，运动响应未单独验证） |
+| D-01 | slam_toolbox 2D | `slam_2d.launch.py` / `slam_2d_with_sim.launch.py` | 建图成功，`/map` 可保存 | 已通过（WSL2 `/map` 138×124） |
 | D-02 | Cartographer 2D | `cartographer_2d.launch.py` | 建图成功，可保存 | 未测 |
 | D-03 | RTAB-Map 3D | `slam_rtabmap.launch.py` | 依赖 `camera:=true`，数据库生成 | 未测 |
 | D-04 | Nav2 四点导航 | `nav2_classroom.launch.py` + `nav2_classroom_goal.py` | 四段均 `SUCCEEDED` | 未测 |
@@ -395,7 +404,36 @@ F-01 性能
 ```text
 Spark：gzserver 启动后 exit code -11
 本机：缺 gazebo / gazebo_ros / gazebo_plugins
+WSL2：已跑通（见 WSL_DEPLOYMENT.md / VALIDATION.md）
 ```
 
 `VALIDATION.md` 已记录。  
-当前能确认的是编译成功；运行验证需要先解决 `gzserver -11` 或在补齐依赖的本机执行。
+当前可在 WSL2 上继续逐项跑剩余测试；Spark 与本地开发机需要先解决 `gzserver -11` 或补齐 Gazebo 依赖。
+
+## 7. WSL2 已验证结果（2026-12-23）
+
+```text
+A-01 依赖安装：install_deps.sh 退出码 0
+A-02 构建：rosdep + bootstrap.sh + colcon build 4 包成功
+B-01 GUI 启动：gzserver / gzclient / rviz2 持续运行
+B-02 无界面启动：/scan ≈11.9 Hz，/odom ≈49.9 Hz
+B-03 仿真 + SLAM：/map 收到，138×124，0.05 m
+C-01 传感器：/clock、/imu_data 等插件话题出现
+C-04 teleop：终端与 teleop_twist_keyboard 启动（运动响应未单独验证）
+D-01 slam_toolbox：/slam_toolbox 节点注册雷达并发布 /map
+```
+
+本轮未做端到端验证：
+
+```text
+C-02 TF
+C-03 D435 相机
+D-02 Cartographer
+D-03 RTAB-Map
+D-04 Nav2 四点导航
+D-05 自动绕圈
+E-01/E-02 地图保存
+E-03 多场景
+E-04 课程版本切换
+F-01 性能
+```
