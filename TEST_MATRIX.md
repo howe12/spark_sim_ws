@@ -260,6 +260,8 @@ ros2 launch spark_gazebo slam_2d.launch.py
 ros2 run spark_gazebo drive_classroom_loop.py
 ```
 
+`slam_2d.launch.py` 默认用 `rviz/slam.rviz` 打开独立 RViz（`slam_rviz2`），Fixed Frame 为 `map`，内置 `/scan` 与 `/map` 显示；不需要 RViz 时加 `rviz:=false`。
+
 通过标准：`/map` 有数据，可保存。
 
 #### D-02 Cartographer 2D

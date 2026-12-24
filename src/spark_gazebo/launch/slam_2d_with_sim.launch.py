@@ -19,7 +19,7 @@ def generate_launch_description():
     pkg_share = get_package_share_directory('spark_gazebo')
     spark_launch = os.path.join(pkg_share, 'launch', 'spark_gazebo.launch.py')
     slam_launch = os.path.join(pkg_share, 'launch', 'slam_2d.launch.py')
-    rviz_config = os.path.join(pkg_share, 'rviz', 'nav2_classroom.rviz')
+    rviz_config = os.path.join(pkg_share, 'rviz', 'slam.rviz')
     default_world = os.path.join(pkg_share, 'worlds', 'spark_classroom.world')
 
     world = LaunchConfiguration('world')

@@ -238,6 +238,52 @@ ros2 launch spark_gazebo slam_2d_with_sim.launch.py \
   gui:=false slam_rviz:=false teleop:=false
 ```
 
+### 分别启动仿真和 SLAM
+
+已有一个仿真在运行时，单独启动 SLAM：
+
+```bash
+ros2 launch spark_gazebo slam_2d.launch.py
+```
+
+`slam_2d.launch.py` 只启动 `slam_toolbox`，**不会启动 Gazebo**；它默认同时打开一个 SLAM 专用的 RViz 视图：
+
+```text
+Fixed Frame: map
+LaserScan:   /scan
+Map:         /map   (Transient Local)
+RobotModel:  /robot_description
+TF:          /tf
+```
+
+如果已经用 `spark_gazebo.launch.py` 打开过 RViz（`urdf.rviz`，只有 RobotModel/TF，没有 LaserScan/Map），可以：
+
+```text
+方案 A：保留两个 RViz 窗口（新的 slam_rviz2 显示地图/scan）
+方案 B：再开一个终端只起 SLAM，不重复开 RViz
+```
+
+```bash
+ros2 launch spark_gazebo slam_2d.launch.py rviz:=false
+```
+
+也可以一开始就用无 RViz 的仿真，再让 SLAM 打开自己的视图：
+
+```bash
+ros2 launch spark_gazebo spark_gazebo.launch.py rviz:=false
+ros2 launch spark_gazebo slam_2d.launch.py
+```
+
+手工在现有 RViz 中添加显示时，需要设置：
+
+```text
+Global Options → Fixed Frame: map
+Add → LaserScan → Topic: /scan
+Add → Map       → Topic: /map
+```
+
+注意：`urdf.rviz` 默认 Fixed Frame 是 `base_link`，看不到地图；`/map` 要等 `slam_toolbox` 启动并收到有效扫描后才出现。
+
 ### Nav2
 
 先启动仿真，再另开终端：
@@ -371,3 +417,26 @@ PATH=/usr/bin:/bin:$PATH ros2 launch spark_gazebo spark_gazebo.launch.py
 ros2 node list | grep -E 'gazebo|robot_state'
 ros2 topic echo /odom --once
 ```
+
+### SLAM 的 RViz 里没有 scan/map
+
+先确认话题实际存在：
+
+```bash
+ros2 topic list | grep -E '^/(scan|map|odom)$'
+ros2 topic hz /scan
+ros2 topic echo /map --once
+ros2 node list | grep slam
+```
+
+如果 `/scan` 存在但 `/map` 还没出现，检查 SLAM 日志里有没有：
+
+```text
+Registering sensor: [Custom Described Lidar]
+Message Filter dropping message
+```
+
+- `spark_gazebo.launch.py` 默认打开的 RViz 使用 `urdf.rviz`，Fixed Frame 是 `base_link`，只有 RobotModel/TF，**没有** LaserScan 和 Map 显示；
+- `slam_2d.launch.py` 现在默认用 `slam.rviz` 打开独立 RViz（`slam_rviz2`），Fixed Frame 为 `map`，已带 `/scan` 和 `/map` 显示；
+- `/map` 只有在 `slam_toolbox` 收到 TF 可用的扫描后才会发布；启动初期看到一次 `Message Filter dropping message` 通常会在获得 TF 后自行恢复；
+- 如果 `/scan` 或 TF 在另一个终端里查不到，先确认所有终端都使用同一个 `ROS_DOMAIN_ID`（当前本机 `.bashrc` 中是 `5`）和同一个 `ROS_DOMAIN_ID`/RMW 设置。
