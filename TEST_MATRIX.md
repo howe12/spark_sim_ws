@@ -1,0 +1,401 @@
+# spark_sim_ws 功能测试矩阵
+
+更新时间：2026-12-24  
+工作区：`spark_sim_ws`  
+状态口径：
+
+```text
+已通过   已实际执行并满足全部通过标准
+未测     尚未执行，或当前环境无法执行
+阻塞     受已有问题影响，执行会失败（当前为 gzserver -11）
+未执行   脚本/流程存在，但还没有实际运行
+```
+
+## 1. 当前结论
+
+```text
+已通过：编译（本地 + Spark，4 个包）
+未测：传感器、TF、teleop、SLAM、Nav2、地图、多场景
+阻塞：仿真启动（Spark 上 gzserver -11；本机缺 gazebo_ros/gzserver）
+```
+
+> 本机 `/develop/Feishu-DSH` 还缺 `gazebo`、`gazebo_ros`、`gazebo_plugins`、`rtabmap_ros`（RTAB 才需要）。  
+> Spark `/home/spark/spark_sim_ws` 已编译成功，但 `gzserver` 启动后退出码 `-11`，原 `spark_humble` 工作区同样复现。
+
+## 2. 功能总表
+
+| 编号 | 功能 | 关键入口 | 通过标准 | 当前状态 |
+|---|---|---|---|---|
+| A-01 | 安装 Gazebo/ROS 依赖 | `bash scripts/install_deps.sh` | 脚本退出 0；`gzserver`、`gazebo_ros` 可用 | 未执行（本机需要 sudo 密码） |
+| A-02 | 构建工作区 | `bash scripts/bootstrap.sh` | `colcon build` 4 包成功 | 编译已通过；`bootstrap.sh` 未完整实测 |
+| B-01 | 基础仿真启动 | `ros2 launch spark_gazebo spark_gazebo.launch.py` | Gazebo 启动，`spark` 生成，界面/话题正常 | 阻塞（Spark `gzserver -11`） |
+| B-02 | 无界面轻量启动 | `gui:=false rviz:=false teleop:=false` | `gzserver` 存活，`/scan` `/odom` 有数据 | 阻塞（同上） |
+| B-03 | 一键仿真 + SLAM | `slam_2d_with_sim.launch.py` | `/map` 有数据，RViz 显示地图 | 阻塞（同上） |
+| C-01 | 传感器话题 | `ros2 topic hz` | `/scan` `/odom` `/imu_data` `/clock` 持续发布 | 未测 |
+| C-02 | TF 链 | `tf2_echo` | `base_footprint→laser_frame→camera` 可查 | 未测 |
+| C-03 | D435 相机 | `camera:=true` | 彩色/深度话题有数据 | 未测 |
+| C-04 | 键盘遥控 | `teleop_twist_keyboard` | `/cmd_vel` 有输出，`/odom` 变化 | 未测 |
+| D-01 | slam_toolbox 2D | `slam_2d.launch.py` | 建图成功，`/map` 可保存 | 未测 |
+| D-02 | Cartographer 2D | `cartographer_2d.launch.py` | 建图成功，可保存 | 未测 |
+| D-03 | RTAB-Map 3D | `slam_rtabmap.launch.py` | 依赖 `camera:=true`，数据库生成 | 未测 |
+| D-04 | Nav2 四点导航 | `nav2_classroom.launch.py` + `nav2_classroom_goal.py` | 四段均 `SUCCEEDED` | 未测 |
+| D-05 | 自动绕圈 | `drive_classroom_loop.py` | 完成 5 段路径并停止 | 未测 |
+| E-01 | 保存 2D 地图 | `save_2d_map.sh` | 生成 `.pgm` + `.yaml` | 未测 |
+| E-02 | 保存 RTAB-Map 数据库 | `save_rtabmap.sh` | 生成 `.db` | 未测 |
+| E-03 | 多场景切换 | `world:=...` | 指定 world 正常加载 | 未测 |
+| E-04 | 课程版本切换 | `course/apply_version.sh student|teacher` | 配置切换成功，重启后生效 | 未测 |
+| F-01 | 性能观察 | `gz stats -p`、`ps`、`free` | 记录实时因子、CPU、内存 | 未测 |
+
+## 3. 功能清单与测试步骤
+
+### A. 环境与构建
+
+#### A-01 安装依赖
+
+```bash
+cd ~/spark_sim_ws
+bash scripts/install_deps.sh
+```
+
+需要 RTAB-Map 时：
+
+```bash
+bash scripts/install_deps.sh --with-rtabmap
+```
+
+只查看将安装哪些包：
+
+```bash
+bash scripts/install_deps.sh --dry-run
+```
+
+预期：安装 `gazebo`、`ros-humble-gazebo-ros-pkgs`、`ros-humble-gazebo-plugins`、`teleop`、`nav2`、`slam_toolbox`、`cartographer` 等，并校验 `gzserver`、`gazebo_ros`、`gazebo_plugins`。
+
+通过标准：
+
+```text
+命令退出码 0
+gazebo_ros、gazebo_plugins、gzserver 都可用
+```
+
+#### A-02 构建
+
+```bash
+cd ~/spark_sim_ws
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install
+```
+
+预期：
+
+```text
+Summary: 4 packages finished
+```
+
+通过标准：4 个包（`spark_gazebo`、`spark_description`、`spark_nav_planner`、`realsense2_description`）都完成构建。
+
+> `scripts/bootstrap.sh` 会额外检查 `gazebo_ros`；在没装 Gazebo 依赖的机器上会失败。
+
+### B. 仿真启动
+
+#### B-01 基础仿真
+
+```bash
+ros2 launch spark_gazebo spark_gazebo.launch.py
+```
+
+默认：Gazebo GUI + RViz + teleop 终端，world 为 `spark_classroom.world`，机器人起点 `(0, -4.2)`，朝向 +Y。
+
+轻量启动：
+
+```bash
+ros2 launch spark_gazebo spark_gazebo.launch.py \
+  gui:=false rviz:=false teleop:=false
+```
+
+可调参数：
+
+```text
+world   world 文件路径
+gui     true/false
+rviz    true/false
+teleop  true/false
+camera  true/false
+verbose true/false
+x y z yaw  初始位姿
+```
+
+通过标准：`gzserver` 存活，`spark` 实体生成，无 `process has died`。
+
+#### B-02 一键仿真 + SLAM
+
+```bash
+ros2 launch spark_gazebo slam_2d_with_sim.launch.py
+```
+
+轻量：
+
+```bash
+ros2 launch spark_gazebo slam_2d_with_sim.launch.py \
+  gui:=false slam_rviz:=false teleop:=false
+```
+
+注意：合并 launch 控制 RViz 的参数是 `slam_rviz`，不是 `rviz`。
+
+通过标准：`/map` 有数据，RViz 显示地图。
+
+### C. 传感器与控制
+
+#### C-01 传感器话题
+
+```bash
+ros2 topic list | grep -E 'scan|odom|imu|clock|joint_states'
+ros2 topic hz /scan
+ros2 topic hz /odom
+ros2 topic hz /imu_data
+```
+
+预期：
+
+```text
+/scan        约 10 Hz
+/odom        约 50 Hz
+/imu_data    约 100 Hz
+/clock       仿真时间
+/joint_states 持续发布
+```
+
+#### C-02 TF
+
+```bash
+ros2 run tf2_ros tf2_echo base_footprint laser_frame
+ros2 run tf2_ros tf2_echo base_link camera_bottom_screw_frame
+ros2 run tf2_tools view_frames
+```
+
+通过标准：`base_footprint → base_link → laser_frame`、`base_link → camera_bottom_screw_frame` 都存在。
+
+#### C-03 D435 相机
+
+```bash
+ros2 launch spark_gazebo spark_gazebo.launch.py \
+  gui:=false camera:=true rviz:=false teleop:=false
+
+ros2 topic hz /camera/color/image_raw
+ros2 topic hz /camera/aligned_depth_to_color/image_raw
+```
+
+预期话题：
+
+```text
+/camera/color/image_raw
+/camera/aligned_depth_to_color/image_raw
+/camera/depth/color/points
+```
+
+#### C-04 键盘遥控
+
+```bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
+```
+
+或直接发速度：
+
+```bash
+ros2 topic pub --rate 10 /cmd_vel geometry_msgs/msg/Twist \
+  "{linear: {x: 0.08}, angular: {z: 0.0}}"
+```
+
+停止：
+
+```bash
+ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist \
+  "{linear: {x: 0.0}, angular: {z: 0.0}}"
+```
+
+通过标准：`/odom` 位置/朝向随指令变化，机器人无异常抖动。
+
+### D. SLAM 与导航
+
+#### D-01 slam_toolbox 2D
+
+单独启动（需先启动仿真）：
+
+```bash
+ros2 launch spark_gazebo slam_2d.launch.py
+ros2 run spark_gazebo drive_classroom_loop.py
+```
+
+通过标准：`/map` 有数据，可保存。
+
+#### D-02 Cartographer 2D
+
+```bash
+ros2 launch spark_gazebo cartographer_2d.launch.py
+ros2 run spark_gazebo drive_classroom_loop.py
+```
+
+通过标准：建图完成，地图可保存。
+
+#### D-03 RTAB-Map 3D
+
+必须先开相机：
+
+```bash
+ros2 launch spark_gazebo spark_gazebo.launch.py \
+  gui:=false camera:=true rviz:=false teleop:=false
+
+ros2 launch spark_gazebo slam_rtabmap.launch.py
+ros2 run spark_gazebo drive_classroom_loop.py
+```
+
+通过标准：RTAB-Map 运行，生成数据库，无报错退出。
+
+#### D-04 Nav2 四点导航
+
+先启动仿真，再：
+
+```bash
+ros2 launch spark_gazebo nav2_classroom.launch.py rviz:=true
+```
+
+另开终端：
+
+```bash
+ros2 run spark_gazebo nav2_classroom_goal.py
+```
+
+四个目标：
+
+```text
+(2.9, 3.0)
+(0.0, 3.0)
+(2.9, -4.2)
+(0.0, -4.2)
+```
+
+检查：
+
+```bash
+ros2 lifecycle get /map_server
+ros2 lifecycle get /amcl
+ros2 lifecycle get /planner_server
+ros2 lifecycle get /controller_server
+ros2 lifecycle get /bt_navigator
+```
+
+通过标准：所有 lifecycle 为 `active [3]`；四段结果均 `TaskResult.SUCCEEDED`；无 `Collision Ahead`、`No valid trajectories`、`Failed to make progress`。
+
+#### D-05 自动绕圈
+
+```bash
+ros2 run spark_gazebo drive_classroom_loop.py
+```
+
+通过标准：5 段路径走完，输出 `classroom loop done`，最后自动停止发速度。
+
+### E. 地图与扩展
+
+#### E-01 保存 2D 地图
+
+```bash
+ros2 run spark_gazebo save_2d_map.sh
+```
+
+输出目录默认：
+
+```text
+~/Music/spark_humble/src/spark_gazebo/maps/
+```
+
+在这个工作区里可指定目录：
+
+```bash
+bash src/spark_gazebo/scripts/save_2d_map.sh \
+  "$(ros2 pkg prefix spark_gazebo)/share/spark_gazebo/maps" classroom_2d
+```
+
+通过标准：生成 `.pgm` 和 `.yaml`。
+
+#### E-02 保存 RTAB-Map 数据库
+
+```bash
+ros2 run spark_gazebo save_rtabmap.sh
+```
+
+通过标准：默认路径下 `.db` 存在并复制成功。
+
+#### E-03 多场景
+
+```bash
+ros2 launch spark_gazebo spark_gazebo.launch.py \
+  gui:=false rviz:=false teleop:=false \
+  world:=$(ros2 pkg prefix spark_gazebo)/share/spark_gazebo/worlds/spark_empty.world
+```
+
+可选 world：
+
+```text
+spark_classroom.world
+spark_classroom_nocam.world
+spark_classroom_fix1.world
+spark_classroom_roomonly.world
+spark_classroom_roomonly_nocam.world
+spark_empty.world
+spark_room.world
+spark_room_lights.world
+spark_room_min.world
+spark_room_pointlights.world
+spark_demo.world
+spark_house.world
+```
+
+`spark_house.world` 依赖 `turtlebot3_house` 模型。
+
+#### E-04 课程版本切换
+
+```bash
+cd src/spark_gazebo
+bash course/apply_version.sh student
+# 或
+bash course/apply_version.sh teacher
+```
+
+切换后需重启 Gazebo/Nav2。
+
+## 4. 测试记录表
+
+| 编号 | 测试日期 | 测试人 | 结果 | 证据路径/日志 | 失败原因 | 备注 |
+|---|---|---|---|---|---|---|
+|  |  |  |  |  |  |  |
+
+## 5. 推荐测试顺序
+
+```text
+A-01 依赖安装
+A-02 构建
+B-01 基础仿真
+C-01 传感器话题
+C-02 TF
+C-04 遥控
+D-04 Nav2 四点
+D-05 自动绕圈
+B-03 仿真 + SLAM
+D-01 slam_toolbox
+D-02 Cartographer
+D-03 RTAB-Map
+E-01/E-02 保存地图
+E-03 多场景
+E-04 课程版本切换
+F-01 性能
+```
+
+## 6. 当前阻塞
+
+```text
+Spark：gzserver 启动后 exit code -11
+本机：缺 gazebo / gazebo_ros / gazebo_plugins
+```
+
+`VALIDATION.md` 已记录。  
+当前能确认的是编译成功；运行验证需要先解决 `gzserver -11` 或在补齐依赖的本机执行。
