@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """Send a short set of Nav2 goals in the classroom map."""
 import math
 import time

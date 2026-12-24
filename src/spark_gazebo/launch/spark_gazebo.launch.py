@@ -1,6 +1,6 @@
 import os
 
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, SetEnvironmentVariable
 from launch.conditions import IfCondition
@@ -80,17 +80,21 @@ def generate_launch_description():
         }],
     )
 
-    spawn_entity = Node(
-        package='gazebo_ros',
-        executable='spawn_entity.py',
-        output='screen',
-        arguments=[
+    # Run the spawn script with the system Python explicitly. ROS 2's
+    # spawn_entity.py uses `#!/usr/bin/env python3`; when a conda environment
+    # is active, that resolves to conda Python and fails with GLIBCXX errors.
+    spawn_entity_script = os.path.join(
+        get_package_prefix('gazebo_ros'), 'lib', 'gazebo_ros', 'spawn_entity.py')
+    spawn_entity = ExecuteProcess(
+        cmd=[
+            '/usr/bin/python3', spawn_entity_script,
             '-topic', 'robot_description',
             '-entity', 'spark',
             '-package_to_model',
             '-x', x, '-y', y, '-z', z, '-Y', yaw,
             '-timeout', '60.0',
         ],
+        output='screen',
     )
 
     rviz_node = Node(

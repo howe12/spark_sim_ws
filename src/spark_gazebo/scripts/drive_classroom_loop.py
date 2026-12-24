@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """Drive one rectangular loop around the classroom desk block.
 
 Waypoints are in the odom frame, with the robot starting at (0, 0).

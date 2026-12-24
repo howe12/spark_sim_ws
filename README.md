@@ -309,3 +309,43 @@ Spark 设备上的 Gazebo 崩溃是独立的历史问题，尚未在 Spark 上�
 Spark 设备：
   gzserver exit code -11，尚待单独排查
 ```
+
+## 11. 常见问题
+
+### Gazebo 打开了，但看不到机器人
+
+检查启动日志里是否有：
+
+```text
+[ERROR] [spawn_entity.py-5]: process has died [pid ..., exit code 1]
+```
+
+或手动执行时看到：
+
+```text
+ImportError: .../libstdc++.so.6: version `GLIBCXX_3.4.30' not found (required by rclpy)
+```
+
+原因：终端激活了 conda（提示符带 `(base)` 等），`spawn_entity.py` 的 `#!/usr/bin/env python3` 会用到 conda Python，而不是系统 Python，真正生成机器人的 `spawn_entity` 直接退出。
+
+解决办法：
+
+```bash
+conda deactivate
+ros2 launch spark_gazebo spark_gazebo.launch.py
+```
+
+或临时让系统 Python 优先：
+
+```bash
+PATH=/usr/bin:/bin:$PATH ros2 launch spark_gazebo spark_gazebo.launch.py
+```
+
+仓库已把 `spark_gazebo.launch.py` 中的 `spawn_entity.py` 固定用 `/usr/bin/python3` 调用，两个 Python 测试脚本的 shebang 也改为 `/usr/bin/python3`；更新仓库并重新 `colcon build` 后，即使 conda 激活也能正常生成机器人。
+
+确认机器人已生成：
+
+```bash
+ros2 node list | grep -E 'gazebo|robot_state'
+ros2 topic echo /odom --once
+```
