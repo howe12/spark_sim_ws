@@ -5,7 +5,7 @@ const modules=["初识仿真","让车动起来","模型与运动","感知与坐�
 const lessons=[];
 function L(title,question,idea,steps,check,answer,path){lessons.push({title,question,idea,steps,check,answer,path})}
 L("认识 Spark 和教室","轮子动了，怎么知道机器人真的前进了？","把机器人想成一位在教室送书的同学。它需要看清桌腿、估计位置、选一条路，再驱动车轮。Gazebo 计算虚拟世界里的运动和碰撞。RViz 把机器人收到的数据画出来。你可以同时观察世界和机器人眼中的世界。",[
-["先看地图","打开下方地图，选择第一个目标。深色点是占用栅格，浅色区域是可通行候选区，灰色区域仍然未知。找一段不能直穿的桌椅区域。"],
+["先看地图","打开本页地图，选择第一个目标。深色点是占用栅格，浅色区域是可通行候选区，灰色区域仍然未知。找一段不能直穿的桌椅区域。"],
 ["追踪一次运动","控制程序把速度发到 /cmd_vel，差速驱动让车轮运动。/odom 报告估计的位姿和速度，/scan 报告周围障碍的距离。先把这三个话题按指令与反馈分类。"],
 ["画出你的路线","从教室后方的起点到右前方，标出两个可能擦碰的位置。保存一张带标记的截图，第 18 课再与真实规划结果比较。"]
 ],"如果只看到 /cmd_vel 有消息，能证明车已经动了吗？","不能。还要查看 /odom 的位置变化和 Gazebo 中机器人相对桌椅的位置。车轮打滑时，两种观察甚至可能不一致。","README.md")
@@ -42,11 +42,11 @@ L("区分物理世界与数据视图","Gazebo 里有桌子，为什么 RViz 看�
 ["排查空白","若 RViz 没有点，检查 /scan 的 frame_id、时间、Fixed Frame 和 Reliability。先试 Best Effort 接收雷达。"]
 ],"关闭 RViz 后雷达还会发布吗？","一般会。只要 Gazebo 与传感器插件仍在运行，可以在终端用 ros2 topic hz /scan 验证。",pkg+"launch/spark_gazebo.launch.py")
 L("拆开机器人模型","激光雷达如何固定在车上？","URDF 用 link 表示刚体，joint 描述刚体的连接。visual 决定显示，collision 用于碰撞计算，inertial 描述质量与惯量。Xacro 允许把重复部件写成模板。",[
-["从入口追踪","在工作区根目录查看模型入口及传感器定义。先找 include，再找到 parent、child 和 origin。","grep -nE 'include|lidar|camera' src/spark_gazebo/urdf/spark_gazebo.urdf.xacro\ngrep -nE 'joint|origin|frame' src/spark_gazebo/urdf/lidar_sim.urdf"],
+["从入口追踪","回到原来的 Spark 工作区根目录查看模型入口及传感器定义。先找 include，再找到 parent、child 和 origin。","grep -nE 'include|lidar|camera' src/spark_gazebo/urdf/spark_gazebo.urdf.xacro\ngrep -nE 'joint|origin|frame' src/spark_gazebo/urdf/lidar_sim.urdf"],
 ["对照运行结果","查看 TF 中底盘原点到雷达的相对位置，读出 z 分量，结束时按 Ctrl+C。","ros2 run tf2_ros tf2_echo base_footprint laser_frame"]
 ],"为什么安装关节的 z 值和扫描高度可能不同？","雷达外壳、扫描坐标系和底盘参考点各自可能有偏移。要把整条坐标链上的变换组合起来。",pkg+"urdf/lidar_sim.urdf")
 L("用两个轮子转弯","怎样让机器人原地旋转？","把左右轮沿地面的速度记为 vL、vR，轮距为 L。车体前进速度 v = (vR + vL) / 2，转速 ω = (vR − vL) / L。左右轮反向等速时，平均速度为零。",[
-["调整轮速","拖动下方滑块，先让两轮等速，再让一轮停下，最后反向等速。记录 v 和 ω 的符号。这里采用理想无滑移模型，轮距为教学示例。"],
+["调整轮速","拖动本页滑块，先让两轮等速，再让一轮停下，最后反向等速。记录 v 和 ω 的符号。这里采用理想无滑移模型，轮距取自 Spark 的差速插件。"],
 ["在仿真中验证","只在空旷处、默认超时开启时运行一次。观察车头朝向，比较 /odom 的角速度。","ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist '{angular: {z: 0.4}}'"]
 ],"轮距增大一倍，保持两轮线速度不变会怎样？","线速度不变，角速度减半。车体旋转相同角度时，两侧车轮需要走出更大的距离差。",pkg+"urdf/spark_base_sim.urdf")
 L("读懂激光雷达","一排距离值怎样画出墙壁？","LaserScan 中第 i 束光的角度是 angle_min + i × angle_increment。距离 r 对应的平面坐标为 x = r cos θ，y = r sin θ。先排除非有限值和量程外的读数。",[
@@ -83,7 +83,7 @@ L("在已知地图里找到自己","第一次定位为什么要给出一个大�
 ["终端 C · 观察定位","检查 AMCL 状态和估计。雷达点应贴合墙体，若明显错位请重新给初始位姿。","ros2 lifecycle get /amcl\nros2 topic echo /amcl_pose --once --qos-durability transient_local"]
 ],"正在探索新环境和在已知地图中定位，可以随意同时启动吗？","本实验分开运行。两个节点同时提供 map 到 odom 的变换，会让观察结果难以解释。",pkg+"launch/nav2_classroom.launch.py")
 L("读懂规划路径与代价","路口看起来能走，为什么机器人宁愿绕路？","NavFn 在全局代价地图上找路，DWB 评估短时间内可执行的速度。膨胀层给靠近障碍物的区域增加代价。膨胀半径与机器人实体半径代表不同概念。",[
-["读图","在下方地图选择目标 1。比较最近占用栅格中心距离、0.18 米机器人半径与 0.30 米膨胀半径。切换两个圆圈观察差异。"],
+["读图","在本页地图选择目标 1。比较最近占用栅格中心距离、0.18 米机器人半径与 0.30 米膨胀半径。切换两个圆圈观察差异。"],
 ["查看规划器","沿用上一课，在终端 C 检查参数。在 RViz 添加 /plan 和局部代价地图，待下一课发出目标时观察。","ros2 param get /planner_server GridBased.plugin\nros2 param get /controller_server FollowPath.plugin\nros2 topic list | grep -E 'costmap|plan'"]
 ],"距离障碍物 0.24 米一定会导航失败吗？","无法据此判断。栅格有面积，定位存在误差，局部代价、实际轮廓和到达容差也会影响结果。",pkg+"config/nav2_params.yaml")
 L("让 Spark 完成四点巡航","任务已接收和任务已成功有什么区别？","导航 Action 能反馈进展与最终结果。脚本设定内置教室的初始位姿并依次发送四个目标。任何一段失败都要保留原始结果。",[
