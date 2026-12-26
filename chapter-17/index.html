@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桌上有两本一样大的书吗？ · 第 17 章 · RGB-D 视觉 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="17" data-part="1" data-units="22">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 17 章 · RGB-D 视觉 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　桌上有两本一样大的书吗？</a><a class="" href="./part-2.html">02　从第 420 列算出横向距离</a><a class="" href="./part-3.html">03　用一个真实消息检查反投影</a></details><div class="flow"><a href="../#lesson-22">配套短课 22</a></div></aside>
+<main><div class="meta">CHAPTER 17　 /　 RGB-D 视觉　 ·　 01 / 03</div><h1>桌上有两本一样大的书吗？</h1><p class="lead">画面里一本书比另一本大一倍。可能它更宽，也可能只是更近。怎样把彩色图里的一个像素变成带米数的空间点？</p>
+<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
+<h2 id="s1"><span>17.1</span>颜色、深度与内参</h2><p>RGB 描述颜色，D 表示深度。深度图里一个像素通常给出沿相机光轴的 Z 值。相机内参把像素偏移换成视线方向。彩色和深度需要空间对齐、时间接近，才能把同一个像素解释为同一物点。</p>
+<div class="flow"><span>彩色图确定像素</span> → <span>对齐深度提供 Z</span> → <span>CameraInfo 给出视线</span> → <span>反投影到光学坐标</span></div>
+<div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/launch/spark_gazebo.launch.py">spark_gazebo.launch.py ↗</a><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/urdf/spark_gazebo.urdf.xacro">spark_gazebo.urdf.xacro ↗</a></div>
+<p>相机模型的传感器开关在 launch 默认关闭，显式传入 camera:=true。配置为 640 × 480，目标 30 Hz，水平视场 1.518 rad，深度范围 0.10 至 10 m。模拟传感器不包含真实设备全部噪声与标定误差。</p>
+
+<h2 id="s2"><span>17.2</span>只打开仿真相机</h2><p>结束 Nav2 和旧世界。每个终端先加载环境。</p>
+<div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div>
+<div class="sample"><div class="row">A · 开相机，保留进程<button class="copy">复制</button></div><pre><code>ros2 launch spark_gazebo spark_gazebo.launch.py gui:=false rviz:=false teleop:=false camera:=true</code></pre></div>
+<div class="sample"><div class="row">B · 观察数秒后 Ctrl+C<button class="copy">复制</button></div><pre><code>ros2 topic list -t | grep camera
+ros2 topic info /camera/color/image_raw --verbose
+ros2 topic hz /camera/color/image_raw</code></pre></div>
+<p>预期能发现彩色图、对齐深度、相机信息和点云。对照插件 remapping 核实实际名称。若没有图像，先查 camera 参数、生成日志和 OpenGL，再查发布者与 QoS。C-03 标为未测，看到名称仍需查样本。</p>
+<details><summary>自测 · 为什么开相机后仿真慢了？</summary><p>光栅化、深度计算和消息传输都有额外开销。仅按 RGB 三字节、30 Hz 粗算每秒约 27.65 MB，尚未计深度、点云和复制。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-16/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">17.1　颜色、深度与内参</a><a href="#s2">17.2　只打开仿真相机</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=18"></script></body></html>

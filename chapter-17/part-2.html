@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>从第 420 列算出横向距离 · 第 17 章 · RGB-D 视觉 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="17" data-part="2" data-units="22">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 17 章 · RGB-D 视觉 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="" href="./index.html">01　桌上有两本一样大的书吗？</a><a class="active" href="./part-2.html">02　从第 420 列算出横向距离</a><a class="" href="./part-3.html">03　用一个真实消息检查反投影</a></details><div class="flow"><a href="../#lesson-22">配套短课 22</a></div></aside>
+<main><div class="meta">CHAPTER 17　 /　 RGB-D 视觉　 ·　 02 / 03</div><h1>从第 420 列算出横向距离</h1><p class="lead">镜头朝前，目标在画面偏右处。它在车身的左边还是右边？先不要混用光学轴和底盘轴。</p>
+
+<h2 id="s3"><span>17.3</span>读相机矩阵</h2><div class="sample"><div class="row">B · 记录 k、分辨率和编码<button class="copy">复制</button></div><pre><code>ros2 topic echo /camera/color/camera_info --once --qos-reliability best_effort
+ros2 topic echo /camera/aligned_depth_to_color/image_raw --field encoding --once --qos-reliability best_effort</code></pre></div>
+<p>光学坐标 x 向右、y 向下、z 向前。行优先的 k 数组中 fx、fy 在 0、4，主点 cx、cy 在 2、5。焦距用像素表示。下式假设针孔模型、已处理畸变且内参与图像匹配。</p>
+<div class="math">X = (u − cx) Z / fx　　Y = (v − cy) Z / fy</div>
+<p>假设 fx=fy=400，主点 (320,240)，像素 (420,200)，Z=2 m。右偏 100 像素得 X=0.5 m，上偏 40 得 Y=−0.2 m。斜距 √(X²+Y²+Z²) 约 2.07 m。这些内参专供算例。</p>
+<figure data-lab="pixel" data-unit="px"><label>像素列 u<input type="range" min="0" max="639" step="1" value="420"></label><meter aria-hidden="true" min="0" max="639" value="420"></meter><output aria-live="polite"></output><figcaption>固定 Z=2 m，fx=400 px。把列移到 320，再向左移，注意符号。</figcaption></figure>
+
+<h2 id="s4"><span>17.4</span>检查深度的单位</h2><p>ROS 常用 32FC1 表示米、16UC1 表示毫米，最终以发布者规范为准。读取前检查编码、大小端和每行 step 字节数。零值、无穷或 NaN 不能直接用于投影。空洞附近先比较多个相邻有效点。</p>
+<details><summary>自测 · 16 位数值 1500 能直接填入 Z 吗？</summary><p>若该发布端使用毫米，须乘 0.001 得 1.5 m。误当米会把三维坐标一起放大一千倍。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="./index.html">← 上一篇</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-3.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s3">17.3　读相机矩阵</a><a href="#s4">17.4　检查深度的单位</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=18"></script></body></html>

@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一本书，四个目标，两次交接 · 第 16 章 · 综合巡检 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="16" data-part="1" data-units="24">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 16 章 · 综合巡检 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　一本书，四个目标，两次交接</a><a class="" href="./part-2.html">02　执行顺序任务，保留失败现场</a><a class="" href="./part-3.html">03　做一次可观察的改道</a></details><div class="flow"><a href="../#lesson-24">配套短课 24</a></div></aside>
+<main><div class="meta">CHAPTER 16　 /　 综合巡检　 ·　 01 / 03</div><h1>一本书，四个目标，两次交接</h1><p class="lead">送书途中老师说“先停一下，改送另一排”。哪一步算停止？下一条命令什么时候才能发？</p>
+<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
+<h2 id="s1"><span>16.1</span>先写下任务状态</h2><div class="flow"><span>待定位</span> → <span>目标执行中</span> → <span>请求取消</span> → <span>核对终态与停车</span> → <span>重新选点</span></div>
+<p>程序接受目标、控制器正在执行、动作成功和人工签收要分别记录。给每次请求分配编号。发送取消后保留旧编号，等对应终态，再决定是否进入下一站。若取消与到达同时发生，记录真实终态，不能事后改成想要的结果。</p>
+
+<h2 id="s2"><span>16.2</span>读任务脚本的四行数</h2><div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/scripts/nav2_classroom_goal.py">nav2_classroom_goal.py ↗</a></div>
+<div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div>
+<div class="sample"><div class="row">C · 先读不运行<button class="copy">复制</button></div><pre><code>grep -A6 'goals = ' src/spark_gazebo/scripts/nav2_classroom_goal.py</code></pre></div>
+<p>数组每行给出 map 中的 x、y、yaw。日志从 0 编号，网页从 1 编号。把两种编号写在一张表上，避免认错站。</p>
+<div class="scroll"><table><tr><th>日志 / 地图</th><th>坐标 m</th><th>车头</th></tr><tr><td>0 / 1</td><td>2.9, 3.0</td><td>+y</td></tr><tr><td>1 / 2</td><td>0, 3.0</td><td>−x</td></tr><tr><td>2 / 3</td><td>2.9, −4.2</td><td>−y</td></tr><tr><td>3 / 4</td><td>0, −4.2</td><td>−x</td></tr></table></div>
+<p>从默认起点出发，四段直线下界约 7.76、2.90、7.76、2.90 m，共约 21.32 m。打开<a href="../#map">教室地图</a>找出两条需要绕桌的对角线。</p>
+<details><summary>自测 · 最后一站是否恢复了初始位姿？</summary><p>恢复的是平面位置。起始朝 +y，最后朝 −x。若要求停回原方向，还要另做转向验收。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-15/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">16.1　先写下任务状态</a><a href="#s2">16.2　读任务脚本的四行数</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=18"></script></body></html>

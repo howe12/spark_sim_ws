@@ -9,5 +9,5 @@
     &lt;/visual&gt;
   &lt;/link&gt;
 &lt;/robot&gt;</code></pre></div><p>从外向内看。第一行声明文件格式。robot 是唯一根元素。name 是属性，等号右边要用英文引号。link 的开始和结束标签之间放置 visual，里面再嵌入 geometry。box 没有下级元素，用斜杠直接闭合。缩进用来帮人识别层级，解析器真正依据的是标签。</p><p>size 里的空格分隔三个数，依次是 x、y、z 方向的完整长度，单位为米。中心在原点，左右边缘各距中心 0.10 m。先把长和宽调换，想象车头方向是否会跟着变化。</p><details><summary>自测　把 300 毫米直接写成 300，会怎样？</summary><p>程序仍可能成功解析。但 300 会被理解为米，模型长度放大 1000 倍。用已知长度的网格作参照比只看编辑器是否报错更可靠。</p></details><div class="box"><strong>学习路线</strong><p>第 2、3 篇先读懂部件和连接。第 4 篇创建独立工作空间，逐步写出模型。第 5 篇完成显示与排错。第 6、7 篇做参数化与真车工程对照。建议分两次上机，第一次完成手写模型，第二次完成验证和迁移。</p></div>
-<footer><a href="../">← 课程首页</a><button id="mark">标记本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<footer><a href="../chapter-04/">← 第 4 章 · Python 节点</a><button id="mark">标记本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
 <nav><b>本篇导航</b><a href="#s1">5.1　为什么车轮看上去着地，仿真里却悬空？</a><a href="#s2">5.2　先分清外观、结构和物理</a><a href="#s3">5.3　从文件后缀看模型的加工顺序</a><a href="#s4">5.4　第一次阅读 XML</a><a href="./part-7.html#s27">结课设计与报告</a></nav></div><script src="./lab.js?v=5"></script></body></html>

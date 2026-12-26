@@ -14,7 +14,10 @@ ghost:x=>(4*Math.sin(x*Math.PI/180)).toFixed(3)+" m，约 "+(80*Math.sin(x*Math.
 span:x=>(x*.05).toFixed(2)+" m",
 amcl:x=>(100*4*x/(4*x+100-x)).toFixed(1)+"% 后验概率",
 door:x=>x<36?"理想圆也放不下":"居中每侧余量 "+((x-36)/2).toFixed(1)+" cm",
-smooth:x=>"新 y = "+(100-Math.min(x,50))+" mm"
+smooth:x=>"新 y = "+(100-Math.min(x,50))+" mm",
+goals:x=>"任务覆盖率 "+(25*x)+"%",
+pixel:x=>"X = "+((x-320)*2/400).toFixed(3)+" m",
+vox:x=>"约 "+Math.round(10*8*3/Math.pow(x/100,3)).toLocaleString("zh-CN")+" 个等体积单元"
 };
 const $=id=>document.getElementById(id);
 const {chapter,part,units}=document.body.dataset;

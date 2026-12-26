@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>看到点云，为什么还没有三维地图？ · 第 18 章 · 三维建图 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="18" data-part="1" data-units="23">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 18 章 · 三维建图 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　看到点云，为什么还没有三维地图？</a><a class="" href="./part-2.html">02　先为本轮实验建一个全新的库</a><a class="" href="./part-3.html">03　沿同一路线回看书架</a></details><div class="flow"><a href="../#lesson-23">配套短课 23</a></div></aside>
+<main><div class="meta">CHAPTER 18　 /　 三维建图　 ·　 01 / 03</div><h1>看到点云，为什么还没有三维地图？</h1><p class="lead">书车经过讲台，桌面从相机视野里消失。怎样让先前看见的桌面仍留在同一个地方？</p>
+<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
+<h2 id="s1"><span>18.1</span>让不同时间的点共享坐标</h2><p>单帧点云随相机移动。先用第 17 章的内参把深度像素变成光学点，再用采样时刻的相机外参把点换到车体，最后用该时刻的车位姿换到地图。每一帧都要保存对应关系，才能在位姿修正后重新对齐。</p>
+<div class="flow"><span>RGB 与深度</span> → <span>配对扫描和运动估计</span> → <span>建立关键帧与约束</span> → <span>闭环优化</span> → <span>按位姿拼接</span></div>
+<p>RTAB-Map 维护带传感器记录的图。邻近帧描述短程运动，重返旧地点可能产生回环。位置图、彩色点云、占用栅格和数据库各有用途，不能互相代替验收。</p>
+
+<h2 id="s2"><span>18.2</span>把配置注释与实际取值分开</h2><div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/config/rtabmap_3d.yaml">rtabmap_3d.yaml ↗</a><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/launch/slam_rtabmap.launch.py">slam_rtabmap.launch.py ↗</a></div>
+<p>subscribe_depth 和 subscribe_scan 为 true，subscribe_rgbd 为 false，分别接收图像与深度而非打包的 RGBD 消息。approx_sync 允许近似时间配对。0.2 m/s 前进时，错开 0.1 s 已相差 2 cm；转弯时远处墙角可能错开更多。</p>
+<p>Grid/3D 为 true，Grid/FromDepth 却为 false。不能只凭注释认定深度已用于生成占用栅格。Reg/Force3DoF 为 true 也表示配准运动受平面自由度约束。二维车体运动和环境中有高度的点可以同时成立。</p>
+<figure data-lab="vox" data-unit="cm"><label>立方体体素边长<input type="range" min="2" max="20" step="1" value="5"></label><meter aria-hidden="true" min="2" max="20" value="5"></meter><output aria-live="polite"></output><figcaption>按 10 × 8 × 3 m 房间密铺估算。体素是立体网格单元，实际稀疏存储和数据库大小还受观测数量影响。</figcaption></figure>
+<details><summary>自测 · 把边长从 5 cm 减到 2.5 cm，单元数怎样变？</summary><p>三个方向各翻一倍，理论密铺数乘八。不能直接推断数据库文件也增大八倍。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-17/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">18.1　让不同时间的点共享坐标</a><a href="#s2">18.2　把配置注释与实际取值分开</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=18"></script></body></html>
