@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>没有仿真，也能送出一条消息 · 第 3 章 · ROS 2 通信 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="3" data-part="1" data-units="4,5">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 3 章 · ROS 2 通信 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　没有仿真，也能送出一条消息</a><a class="" href="./part-2.html">02　从话题名追到雷达插件</a><a class="" href="./part-3.html">03　一次速度消息能管多久？</a></details><div class="flow"><a href="../#lesson-4">配套短课 04</a><a href="../#lesson-5">配套短课 05</a></div></aside>
+<main><div class="meta">CHAPTER 03　 /　 ROS 2 通信　 ·　 01 / 03</div><h1>没有仿真，也能送出一条消息</h1><p class="lead">让书库发一句“书已备好”，让教室收到。先只打开两个 Ubuntu 终端，暂时关闭所有仿真。</p>
+<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
+<h2 id="s1"><span>3.1</span>把一封信拆成三部分</h2><p>ROS 2 是让多个程序协作的一套工具和通信机制。节点承担角色，一个进程可以包含多个节点。话题是约定的通道名，类型规定消息结构。发布者把消息送到通道，订阅者登记自己想收的通道和类型。</p>
+<div class="flow"><span>书库发布者</span> → <span>/book_ready · String</span> → <span>教室订阅者</span></div>
+<p>A 和 B 分别加载下方环境。先在 B 等待消息。echo 创建临时订阅者，--once 让它收到一条就退出。</p>
+<div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div>
+<div class="sample"><div class="row">B · 先开接收端<button class="copy">复制</button></div><pre><code>ros2 topic echo /book_ready std_msgs/msg/String --once</code></pre></div>
+<h2 id="s2"><span>3.2</span>A 发消息，B 看回执</h2><div class="sample"><div class="row">A · 发送端<button class="copy">复制</button></div><pre><code>ros2 interface show std_msgs/msg/String
+ros2 topic pub --once /book_ready std_msgs/msg/String "{data: 'book 07 ready'}"</code></pre></div>
+<p>第一条命令给出 string data，也就是一个叫 data 的文本字段。后面的引号让终端把整段结构当成一个参数，冒号后保留空格。B 应打印 data 和文本。A 的发布日志只能证明执行了发送动作。</p>
+<p>若 A 一直等待订阅者，比较两边的 echo $ROS_DOMAIN_ID $ROS_LOCALHOST_ONLY，检查开头的斜杠和大小写。改了环境变量后 Ctrl+C 再重新启动原命令。</p>
+<h2 id="s3"><span>3.3</span>同一个消息可以有多少读者？</h2><p>在 C 加载相同环境，再让 B、C 各运行一次接收命令。A 先用 ros2 topic info /book_ready 看订阅端数量，等两个端点都出现再发送。接收者各拿一份。默认易失模式下，发送结束后才加入的接收者可能什么都收不到。</p>
+<details><summary>自测 · 为什么要先开 B？</summary><p>发现对方需要时间。先准备好订阅者，并检查匹配数量，可以避免把尚未连接误认为数据丢失。结束后各窗口 Ctrl+C 停止等待。</p></details>
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-02/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">3.1　把一封信拆成三部分</a><a href="#s2">3.2　A 发消息，B 看回执</a><a href="#s3">3.3　同一个消息可以有多少读者？</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=4"></script></body></html>

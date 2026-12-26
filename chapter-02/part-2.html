@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>给系统装上 Humble · 第 2 章 · 部署开发环境 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="2" data-part="2" data-units="2,3">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 2 章 · 部署开发环境 <small id="counter"></small></summary><progress id="progress" max="4" value="0"></progress><a class="" href="./index.html">01　选对窗口，进入 Ubuntu</a><a class="active" href="./part-2.html">02　给系统装上 Humble</a><a class="" href="./part-3.html">03　从源文件到四个可用的包</a><a class="" href="./part-4.html">04　第一次启动，留下可复查的证据</a></details><div class="flow"><a href="../#lesson-2">配套短课 02</a><a href="../#lesson-3">配套短课 03</a></div></aside>
+<main><div class="meta">CHAPTER 02　 /　 部署开发环境　 ·　 02 / 04</div><h1>给系统装上 Humble</h1><p class="lead">apt 提示找不到 ros-humble-desktop。先区分三件事：软件源告诉系统去哪儿找，安装把文件放上磁盘，加载才让这个窗口找到命令。</p>
+
+<h2 id="s4"><span>2.4</span>检查语言和软件源</h2><p>在 Ubuntu 终端 A 的家目录操作。如果 /opt/ros/humble/setup.bash 已存在，先跳到本篇最后的加载检查。首次安装先检查字符编码，预期 UTF-8。</p>
+<div class="sample"><div class="row">Ubuntu · Bash<button class="copy">复制</button></div><pre><code>cd ~
+locale charmap
+ls /opt/ros/humble/setup.bash</code></pre></div>
+<p>首次缺文件是预期。若编码不对，在安装 locales 后执行 sudo locale-gen en_US.UTF-8，再用 export LANG=en_US.UTF-8 临时切换并重新检查。</p>
+<div class="sample"><div class="row">Ubuntu · Bash<button class="copy">复制</button></div><pre><code>sudo apt update
+sudo apt install locales software-properties-common curl git
+sudo add-apt-repository universe</code></pre></div>
+<p>打开<a href="https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html">Humble 官方 deb 安装页</a>，按 Setup Sources 中配置 ros2-apt-source 的步骤安装适用于 jammy 的源包。已有源时不要重复添加旧格式密钥或源。回到下面，用候选版本核对配置。</p>
+<div class="sample"><div class="row">Ubuntu · Bash<button class="copy">复制</button></div><pre><code>sudo apt update
+apt-cache policy ros-humble-desktop</code></pre></div>
+<p>Candidate 为 (none) 时先检查系统代号、网络、更新输出中的签名错误。不要跳过签名校验。按官方页要求先检查系统升级清单，安排好重启再继续。</p>
+<h2 id="s5"><span>2.5</span>安装桌面工具和开发工具</h2><div class="sample"><div class="row">Ubuntu · Bash<button class="copy">复制</button></div><pre><code>sudo apt upgrade
+sudo apt install ros-humble-desktop ros-dev-tools git</code></pre></div>
+<p>核对 apt 给出的空间与变更，若提示移除关键系统包，取消并检查软件源。Desktop 提供 ROS 和 RViz 等工具。开发工具提供 colcon 等构建命令。系统提示重启时先完成重启。</p>
+<h2 id="s6"><span>2.6</span>只影响当前窗口的 source</h2><div class="flow"><span>安装到 /opt/ros/humble</span> → <span>source 设置搜索路径</span> → <span>ros2 找到软件包</span></div>
+<div class="sample"><div class="row">Ubuntu · Bash<button class="copy">复制</button></div><pre><code>source /opt/ros/humble/setup.bash
+echo "$ROS_DISTRO"
+command -v ros2
+ros2 pkg prefix rclpy
+command -v colcon</code></pre></div>
+<p>预期输出 humble、ros2 路径、rclpy 安装前缀和 colcon 路径。另开 B，先 echo 再 source，对比输出。已自动加载的窗口可能没有差异。</p>
+<details><summary>自测 · 切到另一个目录后 source 会失效吗？</summary><p>不会。环境属于当前 shell。新开的独立终端才需要重新加载。</p></details>
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="./index.html">← 上一篇</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-3.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s4">2.4　检查语言和软件源</a><a href="#s5">2.5　安装桌面工具和开发工具</a><a href="#s6">2.6　只影响当前窗口的 source</a><a href="./part-4.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=4"></script></body></html>

@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>拔掉数据源，检查记录员会不会报旧数 · 第 4 章 · Python 节点 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="4" data-part="3" data-units="6">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 4 章 · Python 节点 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="" href="./index.html">01　从屏幕上滚过的数字里取一个值</a><a class="" href="./part-2.html">02　订阅里程计，写一个只读节点</a><a class="active" href="./part-3.html">03　拔掉数据源，检查记录员会不会报旧数</a></details><div class="flow"><a href="../#lesson-6">配套短课 06</a></div></aside>
+<main><div class="meta">CHAPTER 04　 /　 Python 节点　 ·　 03 / 03</div><h1>拔掉数据源，检查记录员会不会报旧数</h1><p class="lead">车一直停着与消息断流，打印出的最后位置可能一模一样。让程序自己区分这两种情况。</p>
+
+<h2 id="s6"><span>4.6</span>启动后交叉核对</h2><p>保留 A。B 留在刚创建的目录启动。C 用本章第二篇的环境块回到工作区。</p>
+<div class="sample"><div class="row">B · 持续运行<button class="copy">复制</button></div><pre><code>/usr/bin/python3 reader.py</code></pre></div>
+<div class="sample"><div class="row">C · 最后一条数秒后 Ctrl+C<button class="copy">复制</button></div><pre><code>ros2 node info /book_reader
+ros2 topic echo /odom --once --field header
+ros2 topic hz /odom</code></pre></div>
+<p>预期 B 每秒约一行，frame 与 C 消息头相同。静止时 n 应持续大于零，d 接近零。若报 ModuleNotFoundError，检查 /usr/bin/python3 和两个 setup.bash。若持续报警，先查 C 能否收到消息，再查域号、话题和 QoS。</p>
+<h2 id="s7"><span>4.7</span>有意停止 A</h2><p>保持 B，确认仅运行基础仿真且车静止。在 A 按 Ctrl+C，等最后一批消息耗尽。预期 B 在一个完整空窗口后输出 no fresh odom。重新在 A 启动同一仿真，等数据恢复。若重生位置不同，按 Ctrl+C 重启 B 以重设原点。</p>
+<p>比较源码中的 on_cmd 和 tick。前者由速度消息触发，后者周期检查。我们的报告员只读数据，看门狗会发布零速度。两者都把两次调用间需要记住的信息放在 self 上。</p>
+<div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/scripts/cmd_vel_watchdog.py">cmd_vel_watchdog.py ↗</a></div>
+<details><summary>自测 · n=50 就一定是 50 Hz 吗？</summary><p>只有窗口恰为 1 秒才成立。若调度延迟到 1.25 秒，50 条对应约 40 Hz。要精确估计，应记录真实经过时间。</p></details>
+<h2 id="s8"><span>4.8</span>收尾与复用</h2><p>C 结束测频，B 按 Ctrl+C，finally 释放节点并关闭上下文。C 重新执行 ros2 node list，等待发现信息刷新，确认 book_reader 消失。最后结束 A。下次先加载环境，再 cd 到已记录目录，运行 reader.py。</p>
+<section id="task" class="task"><h2>迁移任务 · 做一盏数据提示灯</h2><p>在副本里将报告周期改为 0.5 秒。连续两个空窗口才报警，一收到数据就清零。用三段模拟计数验证，解释为何不能把它当成停车保护。</p><ul><li>状态初始化 20 分</li><li>连续计数与恢复 30 分</li><li>正常、断流、恢复证据 30 分</li><li>时间与能力边界 20 分</li></ul><details><summary>提交后再核对思路</summary><p>初始化 self.empty = 0。空窗口先加一，达到 2 才警告，所有空窗口都要 return。在 receive 中把 empty 清零。输入 12、0、0、9 时只在第三次报警。定时器相位和调度会影响延迟。</p></details></section>
+<h2>实验报告</h2><textarea id="work" aria-label="本章记录"># 第 4 章 · Python 节点
+环境 / 源码版本 / 是否运行：
+脚本目录与版本：
+假数据算例：
+节点与订阅证据：
+三个阶段输出：
+时间窗口：
+故障与复查：
+仍缺少的证据：
+</textarea><button id="md">导出 Markdown</button> <small>本浏览器独立保存，请导出留档</small>
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="./part-2.html">← 上一篇</a><button id="mark">本篇已学完</button><a class="btn primary" href="../chapter-05/">第 5 章 · URDF 与 Xacro →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s6">4.6　启动后交叉核对</a><a href="#s7">4.7　有意停止 A</a><a href="#s8">4.8　收尾与复用</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=4"></script></body></html>

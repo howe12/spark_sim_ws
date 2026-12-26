@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>选对窗口，进入 Ubuntu · 第 2 章 · 部署开发环境 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="2" data-part="1" data-units="2,3">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 2 章 · 部署开发环境 <small id="counter"></small></summary><progress id="progress" max="4" value="0"></progress><a class="active" href="./index.html">01　选对窗口，进入 Ubuntu</a><a class="" href="./part-2.html">02　给系统装上 Humble</a><a class="" href="./part-3.html">03　从源文件到四个可用的包</a><a class="" href="./part-4.html">04　第一次启动，留下可复查的证据</a></details><div class="flow"><a href="../#lesson-2">配套短课 02</a><a href="../#lesson-3">配套短课 03</a></div></aside>
+<main><div class="meta">CHAPTER 02　 /　 部署开发环境　 ·　 01 / 04</div><h1>选对窗口，进入 Ubuntu</h1><p class="lead">同桌输入 source 就能加载 ROS，你却看到“无法识别”。先看输入命令的窗口。原生 Ubuntu 用户直接从第三节开始。</p>
+
+<h2 id="s1"><span>2.1</span>Windows 先确认发行版</h2><p>用管理员 PowerShell 按<a href="https://learn.microsoft.com/zh-cn/windows/wsl/install">微软安装说明</a>检查 WSL。WSL2 让 Linux 运行在 Windows 管理的虚拟机中，WSLg 负责图形显示。已安装时先列清单，找 Ubuntu-22.04 那一行。</p>
+<div class="sample"><div class="row">Windows · PowerShell<button class="copy">复制</button></div><pre><code>wsl --list --verbose</code></pre></div>
+<p>已有 VERSION 2 就跳过安装。没有该发行版时执行下一块，按提示重启并创建 Linux 用户。输入密码时没有星号是正常现象。若已装但 VERSION 为 1，先备份发行版，再在 PowerShell 用 wsl --set-version Ubuntu-22.04 2 转换。</p>
+<div class="sample"><div class="row">Windows · PowerShell，仅首次缺少时<button class="copy">复制</button></div><pre><code>wsl --install -d Ubuntu-22.04</code></pre></div>
+<h2 id="s2"><span>2.2</span>每个新窗口都要进入 Linux</h2><div class="sample"><div class="row">Windows · PowerShell<button class="copy">复制</button></div><pre><code>wsl -d Ubuntu-22.04</code></pre></div>
+<p>看到 Linux 用户名和 $ 后切换到家目录。不要把 PS 开头的提示符复制进命令。若找不到发行版，回看清单中的名字。WSL 版本列的 2 描述虚拟化方式，22.04 描述 Ubuntu 版本。</p>
+<div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/WSL_DEPLOYMENT.md">WSL_DEPLOYMENT.md ↗</a></div>
+<h2 id="s3"><span>2.3</span>原生和 WSL 在此会合</h2><p>原生 Ubuntu 用 Ctrl+Alt+T。之后所有实验都在 Ubuntu 的 Bash 中执行，逐块运行，遇错先停。cd 改变目录，~ 是当前用户的家，pwd 显示位置。把工程放在 Linux 家目录，避免跨 Windows 文件系统构建。</p>
+<div class="sample"><div class="row">Ubuntu · Bash<button class="copy">复制</button></div><pre><code>cd ~
+pwd
+grep PRETTY_NAME /etc/os-release
+uname -m
+echo "$DISPLAY $WAYLAND_DISPLAY"
+df -h .
+command -v python3</code></pre></div>
+<p>确认 22.04、磁盘有余量、python3 来自 /usr/bin。若在 Conda 里，逐层 conda deactivate 再检查。图形变量都空时，原生切回图形桌面终端，Windows 检查 WSLg 和 wsl --update，重新进入。无界面也可能需要 OpenGL。</p>
+<details><summary>自测 · 终端停在 /mnt/c 下是否说明进入失败？</summary><p>这是 Windows 分区在 Linux 的挂载点。用 cd ~ 再看 pwd 和系统版本即可。</p></details>
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-01/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">2.1　Windows 先确认发行版</a><a href="#s2">2.2　每个新窗口都要进入 Linux</a><a href="#s3">2.3　原生和 WSL 在此会合</a><a href="./part-4.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=4"></script></body></html>

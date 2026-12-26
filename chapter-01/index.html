@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>车轮转了，书送到了吗？ · 第 1 章 · 认识机器人 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="1" data-part="1" data-units="1">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 1 章 · 认识机器人 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　车轮转了，书送到了吗？</a><a class="" href="./part-2.html">02　用一张地图找出交接点</a><a class="" href="./part-3.html">03　像工程师一样核对任务单</a></details><div class="flow"><a href="../#lesson-1">配套短课 01</a></div></aside>
+<main><div class="meta">CHAPTER 01　 /　 认识机器人　 ·　 01 / 03</div><h1>车轮转了，书送到了吗？</h1><p class="lead">站在教室后门，你按下前进键。屏幕上的轮子在转，讲台却一点也没靠近。先确定你看的究竟是哪一幅画面。看完这一篇，试着给同桌列出三条互不替代的证据。</p>
+
+<h2 id="s1"><span>1.1</span>拆开一次送书委托</h2><p>本课把书当作任务背景。书已由同学放好，车只需抵达交接点并回到起点。工程没有自动抓书、递书或确认签收的装置。把“到达桌边”和“交接完成”分开记录。</p>
+<p>把手放在桌上模拟小车。闭眼向前挪两指宽是执行。睁眼看离桌沿还剩多少是感知。结合桌沿和座位判断自己在哪是定位。先绕过笔盒再靠边是规划。每挪一次就比较剩余距离、决定下一步速度是反馈控制。</p>
+<div class="flow"><span>目标位置</span> → <span>计划绕行</span> → <span>发速度</span> → <span>车轮接地</span> → <span>测量新位置</span> → <span>修正下一步</span></div>
+<h2 id="s2"><span>1.2</span>三个窗口，三类证据</h2><p>Gazebo 是虚拟实验室，计算接触和运动。RViz 是数据观察器，能把车、激光和地图放在同一幅图中。终端能读程序间传递的消息。把 RViz 的观察原点固定在车身上，就像把相机绑在车顶，车可能始终留在画面中心。</p>
+<p>/cmd_vel 像写给驱动的便条，写着希望的速度。/odom 是里程计报告，里面有位置、方向和速度。/scan 是沿不同角度测到的一圈距离。斜着经过墙面时，即使在前进，某一束测距也可能增大。</p>
+<details><summary>自测 · 只看到轮子转，先找哪个参照物？</summary><p>看 Gazebo 中车轴相对固定门框的位置，再比较两个时刻的里程计。若车架被架空，轮子可空转；若只看随车视角，也会误判。</p></details>
+<h2 id="s3"><span>1.3</span>从愿望估算时间</h2><p>米是长度单位，秒是时间单位。恒速直线时路程 s = v × t。用 0.2 米/秒走 3 秒，单位中的秒约掉，得到 0.6 米。起步和刹车都需要时间，不能直接把这条式子当成停车点保证。</p>
+<figure data-lab="trip" data-unit="秒"><label>移动时间<input type="range" min="0" max="12" step="0.5" value="3"></label><meter aria-hidden="true" min="0" max="12" value="3"></meter><output aria-live="polite"></output><figcaption>先预测走完 1 米要几秒，再拖动。若前两秒一直停着，实际路程要扣掉多少？</figcaption></figure>
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../">← 首页</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">1.1　拆开一次送书委托</a><a href="#s2">1.2　三个窗口，三类证据</a><a href="#s3">1.3　从愿望估算时间</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=4"></script></body></html>

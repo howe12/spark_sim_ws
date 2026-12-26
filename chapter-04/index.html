@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>从屏幕上滚过的数字里取一个值 · 第 4 章 · Python 节点 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="4" data-part="1" data-units="6">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 4 章 · Python 节点 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　从屏幕上滚过的数字里取一个值</a><a class="" href="./part-2.html">02　订阅里程计，写一个只读节点</a><a class="" href="./part-3.html">03　拔掉数据源，检查记录员会不会报旧数</a></details><div class="flow"><a href="../#lesson-6">配套短课 06</a></div></aside>
+<main><div class="meta">CHAPTER 04　 /　 Python 节点　 ·　 01 / 03</div><h1>从屏幕上滚过的数字里取一个值</h1><p class="lead">交接员每秒只想抄一次位置。终端一秒刷出几十帧，先用 Python 练习把两个点变成一行可读的记录。</p>
+<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
+<h2 id="s1"><span>4.1</span>先用假数据练习</h2><p>A 在 Ubuntu 家目录运行整块。第一行用系统 Python 读取后面的文本，直到独占一行的 PY。不要复制终端提示符。</p>
+<div class="sample"><div class="row">Ubuntu · Bash<button class="copy">复制</button></div><pre><code>cd ~
+/usr/bin/python3 - &lt;&lt;'PY'
+from math import hypot
+def distance(a, b):
+    dx = b[0] - a[0]
+    dy = b[1] - a[1]
+    return hypot(dx, dy)
+
+start = (0.0, -4.2)
+for point in [start, (0.3, -3.8), start]:
+    print(f"离起点 {distance(start, point):.2f} m")
+PY</code></pre></div>
+<p>变量是给值起的名字。小括号装一对坐标，下标 0 取 x，1 取 y。def 定义函数，缩进四格的是函数内部。return 把答案交还给调用者。for 逐个取点，:.2f 表示保留两位小数。</p>
+<h2 id="s2"><span>4.2</span>看清零点的含义</h2><p>第二个点横向相差 0.3 米，纵向相差 0.4 米，hypot 算直角三角形斜边，得到 0.50 米。预期打印 0.00、0.50、0.00。最后回到了起点，累计折线路程却是 1 米。</p>
+<figure data-lab="offset" data-unit="米"><label>向前位移<input type="range" min="0" max="1" step="0.05" value="0.4"></label><meter aria-hidden="true" min="0" max="1" value="0.4"></meter><output aria-live="polite"></output><figcaption>把向前位移设为零。为什么距离仍大于零？</figcaption></figure>
+<details><summary>自测 · 出现 IndentationError 先查什么？</summary><p>检查冒号之后是否有缩进，混用制表符和空格也会出错。若一直显示 >，检查末尾 PY 是否顶格独占一行，或 Ctrl+C 后重贴。</p></details>
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-03/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">4.1　先用假数据练习</a><a href="#s2">4.2　看清零点的含义</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=4"></script></body></html>

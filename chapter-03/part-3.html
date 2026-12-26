@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一次速度消息能管多久？ · 第 3 章 · ROS 2 通信 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="3" data-part="3" data-units="4,5">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 3 章 · ROS 2 通信 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="" href="./index.html">01　没有仿真，也能送出一条消息</a><a class="" href="./part-2.html">02　从话题名追到雷达插件</a><a class="active" href="./part-3.html">03　一次速度消息能管多久？</a></details><div class="flow"><a href="../#lesson-4">配套短课 04</a><a href="../#lesson-5">配套短课 05</a></div></aside>
+<main><div class="meta">CHAPTER 03　 /　 ROS 2 通信　 ·　 03 / 03</div><h1>一次速度消息能管多久？</h1><p class="lead">发完命令，终端立即返回。驱动会把最后一次速度保留多久？本篇只在独立 Gazebo 教室仿真做短脉冲。</p>
+
+<h2 id="s7"><span>3.7</span>先检查谁有控制权</h2><p>保留上篇 A。B 在工作区运行以下命令。C 也要加载本章第一篇环境。确认没有真机桥接、导航或别的速度源，驱动和看门狗都在订阅，timeout 为 0.8，起点前方空旷。任何一项不符先结束 A 排查。</p>
+<div class="sample"><div class="row">B · 持续观察位置<button class="copy">复制</button></div><pre><code>ros2 topic info /cmd_vel --verbose
+ros2 param get /cmd_vel_watchdog timeout
+ros2 interface show geometry_msgs/msg/Twist
+ros2 topic echo /odom --field pose.pose.position</code></pre></div>
+<p>Twist 分线速度 linear 和角速度 angular，各有 x、y、z 三个分量。车身 x 向前，绕 z 正转为左转。起始朝世界 +y，所以先观察 y 的变化。</p>
+<h2 id="s8"><span>3.8</span>发出、归零、核对</h2><p>先在 C 准备好第二块停车命令。第一块只发一次，默认超时保护必须开启。看 A 的报警与 B 的位置，再主动补发零。若运动异常立刻结束 A。</p>
+<div class="sample"><div class="row">C · 单次 0.1 米/秒<button class="copy">复制</button></div><pre><code>ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.1}}'</code></pre></div>
+<div class="sample"><div class="row">C · 主动归零<button class="copy">复制</button></div><pre><code>ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist '{}'</code></pre></div>
+<p>B 按 Ctrl+C 后执行 ros2 topic echo /odom --once --field twist.twist，查线速度与角速度是否接近零，再隔一会儿复查位置是否稳定。</p>
+<h2 id="s9"><span>3.9</span>读懂自动停车的判断</h2><div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/scripts/cmd_vel_watchdog.py">cmd_vel_watchdog.py ↗</a></div>
+<div class="sample"><div class="row">Python · tick 分支节选<button class="copy">复制</button></div><pre><code>if elapsed &gt; self.timeout:
+    self.pub.publish(Twist())
+    self.moving = False</code></pre></div>
+<p>脚本用 0.05 秒定时器检查上次消息距今多久。严格大于 0.8 秒才触发，调度还会带来延迟。0.1 × 0.8 = 0.08 米只是匀速估算，不能代替实测制动距离。</p>
+<details><summary>自测 · Ctrl+C 停掉发送者就是发零吗？</summary><p>停止发送和送达零速度是两件事。看门狗用于补发零，仍需看实际反馈。先停 B、C 的观察，再 Ctrl+C 结束 A。</p></details>
+<section id="task" class="task"><h2>迁移任务 · 给送书台设计通信方式</h2><p>分别为持续上报距离、查询一本书是否在库、跨教室送书选择话题、服务或动作。画出方向，附两条检查命令与一份延时风险说明。</p><ul><li>角色与方向 25 分</li><li>类型与字段 25 分</li><li>命令和证据 30 分</li><li>失联及停车边界 20 分</li></ul><details><summary>提交后再核对思路</summary><p>持续数据用话题；短请求与回复用服务；耗时、需要反馈和取消的目标用动作。ros2 service list 和 ros2 action list 可查现有接口，书库查询是设计题，工程未提供该服务。</p></details></section>
+<h2>实验报告</h2><textarea id="work" aria-label="本章记录"># 第 3 章 · ROS 2 通信
+环境 / 源码版本 / 是否运行：
+端点和消息：
+QoS：
+频率与间隔：
+发令前后位置及停车证据：
+故障与复查：
+仍缺少的证据：
+</textarea><button id="md">导出 Markdown</button> <small>本浏览器独立保存，请导出留档</small>
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="./part-2.html">← 上一篇</a><button id="mark">本篇已学完</button><a class="btn primary" href="../chapter-04/">第 4 章 · Python 节点 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s7">3.7　先检查谁有控制权</a><a href="#s8">3.8　发出、归零、核对</a><a href="#s9">3.9　读懂自动停车的判断</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=4"></script></body></html>

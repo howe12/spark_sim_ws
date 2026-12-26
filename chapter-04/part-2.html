@@ -1,0 +1,79 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>订阅里程计，写一个只读节点 · 第 4 章 · Python 节点 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="4" data-part="2" data-units="6">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 4 章 · Python 节点 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="" href="./index.html">01　从屏幕上滚过的数字里取一个值</a><a class="active" href="./part-2.html">02　订阅里程计，写一个只读节点</a><a class="" href="./part-3.html">03　拔掉数据源，检查记录员会不会报旧数</a></details><div class="flow"><a href="../#lesson-6">配套短课 06</a></div></aside>
+<main><div class="meta">CHAPTER 04　 /　 Python 节点　 ·　 02 / 03</div><h1>订阅里程计，写一个只读节点</h1><p class="lead">控制台读一次只能得到一帧。要让记录员一直在岗，需要告诉 ROS 新消息到来时该运行哪个函数。</p>
+
+<h2 id="s3"><span>4.3</span>找到位置字段</h2><p>A 启动基础仿真。B 加载环境后展开接口。</p>
+<div class="sample"><div class="row">A · 单独启动基础仿真，保持运行<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1
+ros2 launch spark_gazebo spark_gazebo.launch.py gui:=false rviz:=false teleop:=false</code></pre></div>
+<div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div>
+<div class="sample"><div class="row">B · 在工作区核对层级<button class="copy">复制</button></div><pre><code>ros2 interface show nav_msgs/msg/Odometry
+ros2 topic echo /odom --once --field pose.pose.position</code></pre></div>
+<p>Odometry 的外层 pose 还带协方差，用来描述不确定性。内层 pose 才有 position 和 orientation。把每一级用点连起来，就得到 msg.pose.pose.position。</p>
+<div class="flow"><span>收到 /odom</span> → <span>执行 receive</span> → <span>更新最新样本</span> → <span>定时调用 report</span> → <span>打印位置</span></div>
+<h2 id="s4"><span>4.4</span>在独立目录保存脚本</h2><p>B 执行整块。mktemp 创建新目录，记下 echo 的输出。文件留在家目录供复查，不改仓库。这里直接运行脚本，尚未注册成 ros2 run 的可执行项。</p>
+<div class="sample"><div class="row">B · 保存并检查语法<button class="copy">复制</button></div><pre><code>bookdir=$(mktemp -d "$HOME/spark-reader.XXXXXX") &amp;&amp; cd "$bookdir"
+pwd
+cat &gt; reader.py &lt;&lt;'PY'
+import math
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from nav_msgs.msg import Odometry
+
+class Reader(Node):
+    def __init__(self):
+        super().__init__('book_reader')
+        self.origin = None
+        self.latest = None
+        self.count = 0
+        self.sub = self.create_subscription(
+            Odometry, '/odom', self.receive, qos_profile_sensor_data)
+        self.timer = self.create_timer(1.0, self.report)
+
+    def receive(self, msg):
+        p = msg.pose.pose.position
+        if self.origin is None:
+            self.origin = (p.x, p.y)
+        self.latest = (p.x, p.y, msg.header.frame_id)
+        self.count += 1
+
+    def report(self):
+        if self.count == 0:
+            self.get_logger().warn('no fresh odom')
+            return
+        x, y, frame = self.latest
+        a, b = self.origin
+        d = math.hypot(x-a, y-b)
+        print(f'{frame} n={self.count} x={x:.3f} y={y:.3f} d={d:.3f} m',
+              flush=True)
+        self.count = 0
+
+rclpy.init()
+node = Reader()
+try:
+    rclpy.spin(node)
+except KeyboardInterrupt:
+    pass
+finally:
+    node.destroy_node()
+    if rclpy.ok():
+        rclpy.shutdown()
+PY
+/usr/bin/python3 -m py_compile reader.py</code></pre></div>
+<p>无输出通常表示语法通过。py_compile 还没有导入 ROS 或接收数据。若命令提示路径创建失败，先检查家目录权限和剩余空间。</p>
+<h2 id="s5"><span>4.5</span>从入口反向读代码</h2><p>从 rclpy.init() 开始读。Reader 继承 Node，super 初始化 ROS 节点，self 指这一个记录员。把 self.receive 交给订阅器时不加括号，等消息到了由执行器调用。spin 负责等待和调度，定时器即使没收到新消息也能触发。</p>
+<p>None 表示还没有原点。第一帧只设置一次原点，后面只更新 latest 和计数。把每周期计数清零，下一秒若没新数据就报警。这里用系统时间定时，所以仿真暂停时仍会检查。</p>
+<details><summary>自测 · 为什么不能在 receive 里 sleep 一秒？</summary><p>这里默认单线程调度。睡眠期间其他回调也会等待，可能漏掉样本，定时报告也会迟到。</p></details>
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="./index.html">← 上一篇</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-3.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s3">4.3　找到位置字段</a><a href="#s4">4.4　在独立目录保存脚本</a><a href="#s5">4.5　从入口反向读代码</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=4"></script></body></html>

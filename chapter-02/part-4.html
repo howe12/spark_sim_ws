@@ -1,0 +1,40 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第一次启动，留下可复查的证据 · 第 2 章 · 部署开发环境 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="2" data-part="4" data-units="2,3">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 2 章 · 部署开发环境 <small id="counter"></small></summary><progress id="progress" max="4" value="0"></progress><a class="" href="./index.html">01　选对窗口，进入 Ubuntu</a><a class="" href="./part-2.html">02　给系统装上 Humble</a><a class="" href="./part-3.html">03　从源文件到四个可用的包</a><a class="active" href="./part-4.html">04　第一次启动，留下可复查的证据</a></details><div class="flow"><a href="../#lesson-2">配套短课 02</a><a href="../#lesson-3">配套短课 03</a></div></aside>
+<main><div class="meta">CHAPTER 02　 /　 部署开发环境　 ·　 04 / 04</div><h1>第一次启动，留下可复查的证据</h1><p class="lead">没有窗口弹出，也没有回到提示符。仿真卡住了，还是正在正常计算？让第二个窗口来判定。</p>
+
+<h2 id="s10"><span>2.10</span>A、B 各加载一次</h2><p>从这里起，每个 Ubuntu 终端先执行下面一块。A 跑持续进程，B 查看结果。域号让同组 ROS 程序相互发现，最后一行限制到本机。Gazebo Master 的端口要与同组一致。不要接真机，也不要同时启动两套相同端口的世界。</p>
+<div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div>
+<div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/launch/spark_gazebo.launch.py">spark_gazebo.launch.py ↗</a></div>
+<div class="sample"><div class="row">A · 保持运行<button class="copy">复制</button></div><pre><code>ros2 launch spark_gazebo spark_gazebo.launch.py gui:=false rviz:=false teleop:=false</code></pre></div>
+<p>gui 关闭三维客户端，rviz 关闭可视化，teleop 关闭自动键盘窗口。等待 spark 生成成功。进程占用 A 是正常现象。</p>
+<h2 id="s11"><span>2.11</span>B 先查名字，再查数据</h2><p>B 同样先执行上面的加载块。每个 hz 观察几秒，按 Ctrl+C 结束这条命令，才运行下一条。</p>
+<div class="sample"><div class="row">B · 查雷达<button class="copy">复制</button></div><pre><code>ros2 node list
+ros2 topic list
+ros2 topic hz /scan</code></pre></div>
+<div class="sample"><div class="row">B · 查里程计<button class="copy">复制</button></div><pre><code>ros2 topic hz /odom</code></pre></div>
+<p>Hz 表示每秒次数。历史测试表 B-02 在 WSL2 记录约 11.9 和 49.9 Hz。这里先看两者是否持续更新，不能用某一次速率判定安装失败。</p>
+<div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/test_matrix.csv">test_matrix.csv ↗</a></div>
+<figure data-lab="hz" data-unit="条"><label>观察 5 秒收到的消息<input type="range" min="0" max="300" step="5" value="60"></label><meter aria-hidden="true" min="0" max="300" value="60"></meter><output aria-live="polite"></output><figcaption>60 条除以 5 秒得到 12 Hz。命令行工具会用到达间隔做统计，两种算法在短窗口可能有差异。</figcaption></figure>
+<h2 id="s12"><span>2.12</span>按故障出现的阶段修复</h2><p>无节点先比较 A、B 的 echo $ROS_DOMAIN_ID 和环境加载。能见节点却无数据，回 A 查 spawn_entity、process has died 和暂停状态。出现地址占用时回原终端结束旧实例。图形异常先保留轻量模式，再单独测试 GUI。</p>
+<p>B 停止观察，A 用 Ctrl+C 等待退出。需要看窗口时，在原 A 用下方命令重新启动，检查教室和模型后再 Ctrl+C。WSL 退出用 exit 返回 PowerShell。</p>
+<div class="sample"><div class="row">A · 可选图形复测<button class="copy">复制</button></div><pre><code>ros2 launch spark_gazebo spark_gazebo.launch.py teleop:=false</code></pre></div>
+<details><summary>自测 · 能看到 /scan 就算验收通过吗？</summary><p>名称只说明有端点。还需持续样本、可用的里程计和未异常退出的进程。</p></details>
+<section id="task" class="task"><h2>迁移任务 · 交接给下一组</h2><p>为一台新电脑写一页复现卡。另开一个未加载工作区的窗口，比较补加载前后的包前缀。列出图形开关和两条数据的观察方法。</p><ul><li>系统与源码版本 20 分</li><li>构建和前缀证据 30 分</li><li>双终端与频率 30 分</li><li>故障复查和清理 20 分</li></ul><details><summary>提交后再核对思路</summary><p>若 shell 自动加载工作区，应如实记录，不必制造报错。能把软件源、包前缀、消息速率对应到不同阶段才算定位清楚。</p></details></section>
+<h2>实验报告</h2><textarea id="work" aria-label="本章记录"># 第 2 章 · 部署开发环境
+环境 / 源码版本 / 是否运行：
+系统与显示：
+四包及前缀：
+A 参数：
+B 频率与观察时长：
+退出结果：
+故障与复查：
+仍缺少的证据：
+</textarea><button id="md">导出 Markdown</button> <small>本浏览器独立保存，请导出留档</small>
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="./part-3.html">← 上一篇</a><button id="mark">本篇已学完</button><a class="btn primary" href="../chapter-03/">第 3 章 · ROS 2 通信 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s10">2.10　A、B 各加载一次</a><a href="#s11">2.11　B 先查名字，再查数据</a><a href="#s12">2.12　按故障出现的阶段修复</a><a href="./part-4.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=4"></script></body></html>

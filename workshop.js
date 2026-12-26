@@ -1,0 +1,56 @@
+const labs={
+trip:x=>(0.2*x).toFixed(2)+" 米（理想匀速）",
+cells:x=>(x*.05).toFixed(2)+" 米",
+hz:x=>(x/5).toFixed(1)+" Hz（计数估计）",
+gap:x=>(1000/x).toFixed(1)+" Hz",
+offset:x=>Math.hypot(.3,x).toFixed(3)+" 米（横移固定 0.3 米）"
+};
+const $=id=>document.getElementById(id);
+const {chapter,part,units}=document.body.dataset;
+const keys=units.split(',').map(Number), prefix='spark.book.'+chapter+'.';
+const links=[...document.querySelectorAll('#directory a')];
+let local={};
+function get(k){try{return localStorage.getItem(k)??local[k]}catch{return local[k]}}
+function set(k,v){local[k]=v;try{localStorage.setItem(k,v)}catch{$('status').textContent='存储不可用，请手动保存记录'}}
+function refresh(){
+  let count=0;
+  links.forEach((a,i)=>{let ok=get(prefix+(i+1))==='ok';a.classList.toggle('ok',ok);if(ok)count++});
+  $('progress').value=count;
+  $('counter').textContent=count+' / '+links.length;
+  $('mark').textContent=get(prefix+part)==='ok'?'撤销本篇完成':'本篇已学完';
+}
+$('directory').open=matchMedia('(min-width:980px)').matches;
+$('mark').onclick=()=>{
+  const k=prefix+part, old=get(k)==='ok';
+  set(k,old?'':'ok');refresh();
+  let done=new Set(JSON.parse(get('spark-done')||'[]'));
+  const auto=prefix+'credited';
+  if($('progress').value===links.length){
+    set(auto,JSON.stringify(keys.filter(i=>!done.has(i))));
+    keys.forEach(i=>done.add(i))
+  }else if(old){
+    JSON.parse(get(auto)||'[]').forEach(i=>done.delete(i));set(auto,'[]')
+  }
+  set('spark-done',JSON.stringify([...done]));
+};
+window.addEventListener('pageshow',refresh);refresh();
+document.querySelectorAll('.copy').forEach(b=>b.onclick=async()=>{
+ const code=b.parentNode.nextElementSibling;
+ try{await navigator.clipboard.writeText(code.textContent);b.textContent='已复制'}
+ catch{window.getSelection().selectAllChildren(code);b.textContent='已选中，请手动复制'}
+ setTimeout(()=>b.textContent='复制',2000);
+});
+document.querySelectorAll('figure[data-lab]').forEach(f=>{
+ const input=f.querySelector('input'), out=f.querySelector('output');
+ input.oninput=()=>{
+   const x=Number(input.value);
+   out.textContent=input.value+' '+f.dataset.unit+'　→　'+labs[f.dataset.lab](x);
+   f.querySelector('meter').value=x
+ }; input.oninput();
+});
+if($('work')){
+ const key=prefix+'notes';
+ $('work').value=get(key)??$('work').value;
+ $('work').oninput=()=>set(key,$('work').value);
+ $('md').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('work').value],{type:'text/markdown'}));a.download='Spark-'+chapter+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+}
