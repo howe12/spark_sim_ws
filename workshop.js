@@ -9,7 +9,9 @@ diff:x=>"v="+((x+.1)/2).toFixed(3)+" m/s，ω="+((x-.1)/.266).toFixed(3)+" rad/s
 lap:x=>(27.2/.3/x).toFixed(1)+" 墙钟秒，仅计理想直行",
 remain:x=>x<.03?"本段结束":Math.max(.05,Math.min(.3,.7*x)).toFixed(3)+" m/s",
 beam:x=>(-180+360*x/719).toFixed(2)+"°",
-rot:x=>"地图坐标 ("+Math.cos(x*Math.PI/180).toFixed(2)+", "+(-4.2+Math.sin(x*Math.PI/180)).toFixed(2)+") m"
+rot:x=>"地图坐标 ("+Math.cos(x*Math.PI/180).toFixed(2)+", "+(-4.2+Math.sin(x*Math.PI/180)).toFixed(2)+") m",
+ghost:x=>(4*Math.sin(x*Math.PI/180)).toFixed(3)+" m，约 "+(80*Math.sin(x*Math.PI/180)).toFixed(1)+" 格",
+span:x=>(x*.05).toFixed(2)+" m"
 };
 const $=id=>document.getElementById(id);
 const {chapter,part,units}=document.body.dataset;

@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>从一小块灰白图开始 · 第 12 章 · 建图实践 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="12" data-part="1" data-units="14">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 12 章 · 建图实践 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　从一小块灰白图开始</a><a class="" href="./part-2.html">02　绕过桌列，别让墙越画越厚</a><a class="" href="./part-3.html">03　把地图交给下一组</a></details><div class="flow"><a href="../#lesson-14">配套短课 14</a></div></aside>
+<main><div class="meta">CHAPTER 12　 /　 建图实践　 ·　 01 / 03</div><h1>从一小块灰白图开始</h1><p class="lead">你在 RViz 里看到了漂亮的车模，却找不到教室。先区分“只启动机器人”和“同时启动建图器”。</p>
+<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
+<h2 id="s1"><span>12.1</span>只开一套世界</h2><div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/launch/slam_2d_with_sim.launch.py">slam_2d_with_sim.launch.py ↗</a><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/launch/slam_2d.launch.py">slam_2d.launch.py ↗</a></div>
+<p>A、B、C 都先加载环境。结束上一章进程。组合启动会同时拉起基础仿真与建图器；若已经有基础仿真，可单独启动 slam_2d.launch.py。下面选组合方式，两个入口不要叠加。</p>
+<div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div>
+<div class="sample"><div class="row">A · 保留进程<button class="copy">复制</button></div><pre><code>ros2 launch spark_gazebo slam_2d_with_sim.launch.py gui:=false slam_rviz:=true teleop:=false</code></pre></div>
+<p>预期出现 SLAM 专用 RViz，Fixed Frame 为 map，检查 Map 与 LaserScan。普通模型视图可能只显示车体。WSL 图形异常时结束 A，改用 slam_rviz:=false 重新启动，下方只读检查仍可做。没有可靠的环境观察时不要盲开车。</p>
+
+<h2 id="s2"><span>12.2</span>建立第一份地图快照</h2><div class="sample"><div class="row">B · 记下起点，Ctrl+C 结束查询<button class="copy">复制</button></div><pre><code>ros2 node list
+ros2 topic echo /map --once --field info
+ros2 run tf2_ros tf2_echo map base_footprint</code></pre></div>
+<p>预期 map 的宽高为正、位置能持续查询。宽高乘分辨率得到覆盖矩形的边长。测试表 B-03 曾记录 138 × 124 格，在 0.05 m 下对应 6.9 × 6.2 m，这并非整间教室应有的固定大小。</p>
+<figure data-lab="span" data-unit="格"><label>地图宽度<input type="range" min="50" max="400" step="1" value="138"></label><meter aria-hidden="true" min="50" max="400" value="138"></meter><output aria-live="polite"></output><figcaption>只改变宽度。矩形内仍可能有大量未知区域。</figcaption></figure>
+<details><summary>自测 · 为什么右上角还有灰色？</summary><p>被桌腿遮挡或尚未经过的区域缺少证据。检查射线是否真的扫到那里，别只看矩形外框。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-11/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">12.1　只开一套世界</a><a href="#s2">12.2　建立第一份地图快照</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=12"></script></body></html>

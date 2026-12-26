@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>同一面墙，怎么画出了两条线？ · 第 11 章 · SLAM 原理 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="11" data-part="1" data-units="13">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 11 章 · SLAM 原理 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　同一面墙，怎么画出了两条线？</a><a class="" href="./part-2.html">02　一次扫描能证明哪些格子空闲？</a><a class="" href="./part-3.html">03　绕回门口时，怎样认出旧地方？</a></details><div class="flow"><a href="../#lesson-13">配套短课 13</a></div></aside>
+<main><div class="meta">CHAPTER 11　 /　 SLAM 原理　 ·　 01 / 03</div><h1>同一面墙，怎么画出了两条线？</h1><p class="lead">从讲台旁出发绕一圈，回到门口却发现墙分成了两层。是墙移动了，还是把两次测量贴到了不同位置？</p>
+<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
+<h2 id="s1"><span>11.1</span>一边画地图，一边找自己</h2><p>SLAM 是同时定位与建图。要把一束距离画在地图上，需要车的位置；要判断车的位置，又需要能对照的环境。先用里程计猜下一步，再用雷达与已有结构对齐，反复改善这两个估计。</p>
+<div class="flow"><span>上次位姿</span> → <span>里程计预测</span> → <span>扫描匹配</span> → <span>更新位姿约束</span> → <span>重绘地图</span></div>
+<p>在纸上画两条互相垂直的墙，再用透明纸描出墙角。平移、转动透明纸，直到两条边重合。这就是扫描匹配想解决的问题。只有一条无限长直墙时，沿墙移动仍能贴合，因此某些方向不好判断。</p>
+
+<h2 id="s2"><span>11.2</span>把角度误差放大来看</h2><p>离车 4 m 的墙角，若方向多估了 3°，横向误差约 4 sin 3° = 0.209 m，在 5 cm 网格上超过四格。近处看似对齐，远处可能已经明显分叉。</p>
+<figure data-lab="ghost" data-unit="°"><label>航向偏差<input type="range" min="0" max="10" step="0.5" value="3"></label><meter aria-hidden="true" min="0" max="10" value="3"></meter><output aria-live="polite"></output><figcaption>墙角距离固定 4 m。若距离减半，同样角差会怎样？</figcaption></figure>
+<details><summary>自测 · 重影一定是轮子打滑吗？</summary><p>还要查扫描时间、雷达外参、重复桌列和转弯速度。仿真里的里程计来源可能很理想，不能据图断言是轮滑。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-10/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">11.1　一边画地图，一边找自己</a><a href="#s2">11.2　把角度误差放大来看</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=12"></script></body></html>
