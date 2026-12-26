@@ -1,0 +1,40 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>关掉画面再测一次 · 第 6 章 · 物理仿真 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="6" data-part="3" data-units="7">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 6 章 · 物理仿真 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="" href="./index.html">01　谁让轮子落地？</a><a class="" href="./part-2.html">02　一秒钟走了几步？</a><a class="active" href="./part-3.html">03　关掉画面再测一次</a></details><div class="flow"><a href="../#lesson-7">配套短课 07</a></div></aside>
+<main><div class="meta">CHAPTER 06　 /　 物理仿真　 ·　 03 / 03</div><h1>关掉画面再测一次</h1><p class="lead">用同一世界、出生点和观察方式，只改变 GUI 开关。</p>
+
+<h2 id="s5"><span>6.5</span>先建立轻量基线</h2><div class="sample"><div class="row">A · 单独启动基础仿真，保持运行<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1
+ros2 launch spark_gazebo spark_gazebo.launch.py gui:=false rviz:=false teleop:=false</code></pre></div>
+<p>B 加载上篇的环境，等生成完成后记录时钟。每次启动 echo 有发现开销，用两个实际时刻之差估算。</p>
+<div class="sample"><div class="row">B · 最后一条数秒后 Ctrl+C<button class="copy">复制</button></div><pre><code>ros2 topic echo /odom --once --field pose.pose.position
+for i in 1 2; do
+  date +%s.%N
+  ros2 topic echo /clock --once
+  if [ "$i" = 1 ]; then sleep 10; fi
+done
+ros2 topic hz /scan</code></pre></div>
+<p>sec 加 nanosec × 10⁻⁹ 得秒数。初始 x、y 可与 0、−4.2 比较。z 为生成参数，不能直接当作稳定后的高度。</p>
+
+<h2 id="s6"><span>6.6</span>只增加三维窗口</h2><p>A 先 Ctrl+C 等退出，再在原工作区执行。保持相同预热时间，B 重复采样。</p>
+<div class="sample"><div class="row">A · 对照组<button class="copy">复制</button></div><pre><code>ros2 launch spark_gazebo spark_gazebo.launch.py gui:=true rviz:=false teleop:=false</code></pre></div>
+<p>有窗口无时间推进先检查暂停；无窗口但 /clock 增长，查 WSLg、DISPLAY 和客户端日志。两组都慢查宿主负载。缺模型查工作区前缀与 spawn 的首个错误。结束 B、A。</p>
+<details><summary>自测 · 第二组更慢，能断言显卡太弱吗？</summary><p>还需排除首次加载、后台负载和采样偏差。交替测两组，比只做一次更有说服力。</p></details>
+
+<section id="task" class="task"><h2>迁移任务 · 给教室电脑选启动方式</h2><p>轻量和 GUI 各重复三次，列出 RTF、雷达速率和异常日志，分别给演示与采集提建议。</p><ul><li>变量控制 25 分</li><li>时间换算与原始数 30 分</li><li>对照解释 25 分</li><li>复现与退出 20 分</li></ul><details><summary>提交后再核对思路</summary><p>比较中位数和波动。若时钟与速率一起下降，优先查负载；若只有雷达断流，先查传感器。</p></details></section>
+<h2>实验报告</h2><textarea id="work" aria-label="本章记录"># 第 6 章 · 物理仿真
+环境 / 源码版本 / 是否运行：
+世界与参数：
+墙钟起止：
+仿真起止：
+RTF 与频率：
+选择理由：
+故障与复查：
+仍缺少的证据：
+</textarea><button id="md">导出 Markdown</button> <small>本浏览器独立保存，请导出留档</small>
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="./part-2.html">← 上一篇</a><button id="mark">本篇已学完</button><a class="btn primary" href="../chapter-07/">第 7 章 · 差速运动学 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s5">6.5　先建立轻量基线</a><a href="#s6">6.6　只增加三维窗口</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=8"></script></body></html>

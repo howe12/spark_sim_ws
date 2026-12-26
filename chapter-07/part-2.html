@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>从 Twist 反推电机转速 · 第 7 章 · 差速运动学 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="7" data-part="2" data-units="9">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 7 章 · 差速运动学 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="" href="./index.html">01　两只轮子怎样画出圆弧？</a><a class="active" href="./part-2.html">02　从 Twist 反推电机转速</a><a class="" href="./part-3.html">03　把预测写在测量之前</a></details><div class="flow"><a href="../#lesson-9">配套短课 09</a></div></aside>
+<main><div class="meta">CHAPTER 07　 /　 差速运动学　 ·　 02 / 03</div><h1>从 Twist 反推电机转速</h1><p class="lead">控制台只有前进和转向两个数，驱动怎样把它们分配给两只轮子？</p>
+
+<h2 id="s3"><span>7.3</span>从直径得到半径</h2><div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/urdf/spark_gazebo.urdf.xacro">spark_gazebo.urdf.xacro ↗</a><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/urdf/spark_base_sim.urdf">spark_base_sim.urdf ↗</a></div>
+<div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div>
+<div class="sample"><div class="row">B · 核对模型<button class="copy">复制</button></div><pre><code>U=src/spark_gazebo/urdf
+grep -nE 'wheel_separation|wheel_diameter|left_joint|right_joint' "$U/spark_gazebo.urdf.xacro"
+grep -A5 'joint name=".*_wheel_joint" type="continuous"&gt;$' "$U/spark_base_sim.urdf"</code></pre></div>
+<p>wheel_diameter = 0.068 m，半径 r = 0.034 m。每圈约 2πr = 0.214 m。轮轴角速度 Ω = 轮缘线速度 / r。轮缘 0.17 m/s 对应 5 rad/s，约 47.7 转/分。不要把轮轴 Ω 与车体 ω 混用。</p>
+
+<h2 id="s4"><span>7.4</span>核对相差四毫米的两种轮距</h2><p>关节 y 为 ±0.131 m，几何间距 0.262 m。差速插件 wheel_separation 为 0.266 m。按插件反推指令用后者；审模型时单独列出前者。源码只说明两值有差别，无法据此判断设计者意图。</p>
+<p>原地左转 0.6 rad/s 时，两轮分别为 −0.0798、+0.0798 m/s，即约 ±2.35 rad/s。同一轮速差若按几何间距反算，约 0.609 rad/s。相差约 1.53%，这只是敏感性估计。</p>
+<details><summary>自测 · 为什么不能凭 1.53% 就修改参数？</summary><p>接触、加速段和里程计来源也会影响观测。应先在稳态比较关节速度、里程计和世界角度。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="./index.html">← 上一篇</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-3.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s3">7.3　从直径得到半径</a><a href="#s4">7.4　核对相差四毫米的两种轮距</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=8"></script></body></html>

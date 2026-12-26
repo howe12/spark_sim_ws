@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>谁让轮子落地？ · 第 6 章 · 物理仿真 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="6" data-part="1" data-units="7">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 6 章 · 物理仿真 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　谁让轮子落地？</a><a class="" href="./part-2.html">02　一秒钟走了几步？</a><a class="" href="./part-3.html">03　关掉画面再测一次</a></details><div class="flow"><a href="../#lesson-7">配套短课 07</a></div></aside>
+<main><div class="meta">CHAPTER 06　 /　 物理仿真　 ·　 01 / 03</div><h1>谁让轮子落地？</h1><p class="lead">第 5 章可以拖动关节。到了送书教室，轮子一旦悬空，即使转得飞快也推不动车。先追踪一条启动命令。</p>
+<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
+<h2 id="s1"><span>6.1</span>从启动文件找到教室</h2><div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/launch/spark_gazebo.launch.py">spark_gazebo.launch.py ↗</a><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/worlds/spark_classroom.world">spark_classroom.world ↗</a><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/urdf/spark_gazebo.urdf.xacro">spark_gazebo.urdf.xacro ↗</a></div>
+<div class="flow"><span>world 建教室</span> → <span>Xacro 展开车体</span> → <span>spawn_entity 放车</span> → <span>插件接入 ROS</span></div>
+<p>终端 B 加载环境。world 描述地面、桌椅、光照与物理设置。机器人描述交给生成程序放入世界，插件读指令、算轮速、发测量。</p>
+<div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div>
+<div class="sample"><div class="row">Ubuntu · Bash<button class="copy">复制</button></div><pre><code>cd src/spark_gazebo
+grep -nE 'default_world|xacro_file|spawn_entity|camera:=' launch/spark_gazebo.launch.py
+grep -nE '&lt;physics|max_step_size|real_time_|iters' worlds/spark_classroom.world
+cd ../..</code></pre></div>
+<p>预期找到 spark_classroom.world 和 spark_gazebo.urdf.xacro。后者 camera 缺省为 true，启动文件显式传入 camera，普通启动默认 false。看实际配置要顺着调用读。</p>
+
+<h2 id="s2"><span>6.2</span>地面对轮胎做了什么</h2><p>visual 决定外观，collision 决定接触，inertial 提供质量与惯量。轮胎向后推地面，地面通过摩擦力推车向前。若只画轮子却没有碰撞体，求解器无法在轮胎处计算接触。</p>
+<div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/urdf/spark_base_sim.urdf">spark_base_sim.urdf ↗</a></div>
+<p>底盘惯性块质量 1.5 kg，整车还要加上其他部件。驱动轮 mu1、mu2 均为 0.8，支撑轮为 0。简化估算，若某驱动轮法向力 5 N，摩擦上限量级 μN = 4 N。真实接触还受地面材料和载荷分配影响。</p>
+<details><summary>自测 · 只缩小碰撞轮半径，外观会怎样？</summary><p>外观可能陷进地面。轮轴的支撑高度由接触几何决定。先量接触高度，再讨论摩擦。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-05/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">6.1　从启动文件找到教室</a><a href="#s2">6.2　地面对轮胎做了什么</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=8"></script></body></html>

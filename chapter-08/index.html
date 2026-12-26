@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>为什么绕一圈要走五段？ · 第 8 章 · 运动控制与绕场 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="8" data-part="1" data-units="15">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 8 章 · 运动控制与绕场 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　为什么绕一圈要走五段？</a><a class="" href="./part-2.html">02　读懂会切换状态的控制器</a><a class="" href="./part-3.html">03　监督一次绕场</a></details><div class="flow"><a href="../#lesson-15">配套短课 15</a></div></aside>
+<main><div class="meta">CHAPTER 08　 /　 运动控制与绕场　 ·　 01 / 03</div><h1>为什么绕一圈要走五段？</h1><p class="lead">同学数了四个拐角，终端却打印 leg 0 到 leg 4。把起点画在后排过道中央，再沿路线走一遍。</p>
+<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
+<h2 id="s1"><span>8.1</span>先按方向拼出路线</h2><div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/scripts/drive_classroom_loop.py">drive_classroom_loop.py ↗</a></div>
+<p>脚本中每个二元组都是目标航向和段长。π 指向左，π/2 向前排，0 向右，−π/2 向后排。航向相对 odom 坐标轴，是绝对方向。</p>
+<div class="flow"><span>向左 3.1 m</span> → <span>向前 7.4 m</span> → <span>向右 6.2 m</span> → <span>向后 7.4 m</span> → <span>向左 3.1 m</span></div>
+<p>从相对 (0,0) 出发，依次到 (−3.1,0)、(−3.1,7.4)、(3.1,7.4)、(3.1,0)、(0,0)。这张草图只表示相对位移。脚本每段重新存起点，并未强制实测里程计从零开始。</p>
+
+<h2 id="s2"><span>8.2</span>先估一下超时风险</h2><p>全长 27.2 m，若全程以速度上限 0.30 m/s 匀速直行，约需 90.7 仿真秒。还要加上转向、减速、启动等待。脚本用 time.time() 计 160 墙钟秒，仿真慢时尤其容易超时。</p>
+<figure data-lab="lap" data-unit="倍"><label>实时因子<input type="range" min="0.3" max="1.2" step="0.05" value="0.8"></label><meter aria-hidden="true" min="0.3" max="1.2" value="0.8"></meter><output aria-live="polite"></output><figcaption>试 RTF 0.5。即使不计转向，能否在 160 秒内走完？</figcaption></figure>
+<details><summary>自测 · 为什么完成时可能没有朝向前排？</summary><p>最后一段朝左，脚本只检查段长。没有额外恢复起始朝向的动作。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-07/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">8.1　先按方向拼出路线</a><a href="#s2">8.2　先估一下超时风险</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=8"></script></body></html>

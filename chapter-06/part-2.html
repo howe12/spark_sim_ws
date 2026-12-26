@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一秒钟走了几步？ · 第 6 章 · 物理仿真 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="6" data-part="2" data-units="7">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 6 章 · 物理仿真 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="" href="./index.html">01　谁让轮子落地？</a><a class="active" href="./part-2.html">02　一秒钟走了几步？</a><a class="" href="./part-3.html">03　关掉画面再测一次</a></details><div class="flow"><a href="../#lesson-7">配套短课 07</a></div></aside>
+<main><div class="meta">CHAPTER 06　 /　 物理仿真　 ·　 02 / 03</div><h1>一秒钟走了几步？</h1><p class="lead">换一台电脑走同一段路，手机秒表多了十秒。先辨认时钟，再谈速度。</p>
+
+<h2 id="s3"><span>6.3</span>把连续运动切成小步</h2><div class="sample"><div class="row">world · 源码节选<button class="copy">复制</button></div><pre><code>&lt;max_step_size&gt;0.001&lt;/max_step_size&gt;
+&lt;real_time_factor&gt;1.0&lt;/real_time_factor&gt;
+&lt;real_time_update_rate&gt;1000&lt;/real_time_update_rate&gt;</code></pre></div>
+<p>ODE 求解器逐步更新速度和位置。每步按 0.001 仿真秒算，以 0.3 m/s 匀速前进每步只走 0.0003 m。步长大时接触可能不稳，步长小则同一段运动要算更多次。</p>
+
+<h2 id="s4"><span>6.4</span>实时因子没有单位</h2><p>RTF = 仿真经过时间 ÷ 墙钟经过时间。手机过 10 秒而 /clock 增加 6 秒，RTF 约 0.6。按仿真秒计算的车速仍可能正确。</p>
+<figure data-lab="rtf" data-unit="步"><label>10 秒墙钟内完成的步数<input type="range" min="0" max="12000" step="100" value="6000"></label><meter aria-hidden="true" min="0" max="12000" value="6000"></meter><output aria-live="polite"></output><figcaption>每步 1 毫秒，车速 0.3 m/s。拖到 10000 步，观察两个时钟何时一致。</figcaption></figure>
+<details><summary>自测 · 物理每秒更新 1000 次，为什么雷达只有约 12 帧？</summary><p>射线传感器有独立的 update_rate，差速插件也有自己的 50 Hz 更新目标。求解器无需每步都输出所有测量。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="./index.html">← 上一篇</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-3.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s3">6.3　把连续运动切成小步</a><a href="#s4">6.4　实时因子没有单位</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=8"></script></body></html>

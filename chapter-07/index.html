@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>两只轮子怎样画出圆弧？ · 第 7 章 · 差速运动学 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="7" data-part="1" data-units="9">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 7 章 · 差速运动学 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　两只轮子怎样画出圆弧？</a><a class="" href="./part-2.html">02　从 Twist 反推电机转速</a><a class="" href="./part-3.html">03　把预测写在测量之前</a></details><div class="flow"><a href="../#lesson-9">配套短课 09</a></div></aside>
+<main><div class="meta">CHAPTER 07　 /　 差速运动学　 ·　 01 / 03</div><h1>两只轮子怎样画出圆弧？</h1><p class="lead">书车要贴着讲台左转。先用两支笔模拟左右轮，哪一支笔应该走得更远？</p>
+<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
+<h2 id="s1"><span>7.1</span>把车轴画成一把尺</h2><p>从车顶往下看，车头向前，左侧为车身 +y，向上为 +z。左转为正。把尺的中点当作底盘参考点，两端间距 L，左端更靠近左转圆心。</p>
+<div class="flow"><span>左轮半径 R − L/2</span> → <span>车轴中心半径 R</span> → <span>右轮半径 R + L/2</span></div>
+<p>三点在同一时间扫过同一个角度 θ。弧长 s = Rθ，θ 要用弧度。两边同时除以时间，得到 v = Rω。这里 ω 指整个车体的转速，单位 rad/s。</p>
+
+<h2 id="s2"><span>7.2</span>从轮速求车速</h2><p>无侧滑、无纵向打滑时，左轮线速度 v左 = v − ωL/2，右轮 v右 = v + ωL/2。相加消去转动部分，相减消去共同前进部分。</p>
+<div class="math">v = (v右 + v左) / 2　　ω = (v右 − v左) / L</div>
+<p>取 L = 0.266 m，左 0.10、右 0.20 m/s，中点 0.15 m/s，角速度约 0.376 rad/s，转弯半径 0.399 m。右轮更快，所以向左。</p>
+<figure data-lab="diff" data-unit="m/s"><label>右轮线速度，左轮固定 0.10<input type="range" min="-0.3" max="0.3" step="0.01" value="0.2"></label><meter aria-hidden="true" min="-0.3" max="0.3" value="0.2"></meter><output aria-live="polite"></output><figcaption>试 0.10、0、−0.10。分别对应直行、绕左边还是右边的轮子转、原地转？</figcaption></figure>
+<details><summary>自测 · 右轮为零，圆心在哪里？</summary><p>右轮接地点。中点仍以 0.05 m/s 前进，ω 为负。等速直行时 ω 为零，不能再用 v/ω 直接相除。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-06/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">7.1　把车轴画成一把尺</a><a href="#s2">7.2　从轮速求车速</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=8"></script></body></html>

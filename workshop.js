@@ -3,7 +3,11 @@ trip:x=>(0.2*x).toFixed(2)+" 米（理想匀速）",
 cells:x=>(x*.05).toFixed(2)+" 米",
 hz:x=>(x/5).toFixed(1)+" Hz（计数估计）",
 gap:x=>(1000/x).toFixed(1)+" Hz",
-offset:x=>Math.hypot(.3,x).toFixed(3)+" 米（横移固定 0.3 米）"
+offset:x=>Math.hypot(.3,x).toFixed(3)+" 米（横移固定 0.3 米）",
+rtf:x=>"RTF ≈ "+(x/10000).toFixed(2)+"，匀速行程 "+(x*.0003).toFixed(2)+" m",
+diff:x=>"v="+((x+.1)/2).toFixed(3)+" m/s，ω="+((x-.1)/.266).toFixed(3)+" rad/s",
+lap:x=>(27.2/.3/x).toFixed(1)+" 墙钟秒，仅计理想直行",
+remain:x=>x<.03?"本段结束":Math.max(.05,Math.min(.3,.7*x)).toFixed(3)+" m/s"
 };
 const $=id=>document.getElementById(id);
 const {chapter,part,units}=document.body.dataset;

@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>读懂会切换状态的控制器 · 第 8 章 · 运动控制与绕场 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="8" data-part="2" data-units="15">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 8 章 · 运动控制与绕场 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="" href="./index.html">01　为什么绕一圈要走五段？</a><a class="active" href="./part-2.html">02　读懂会切换状态的控制器</a><a class="" href="./part-3.html">03　监督一次绕场</a></details><div class="flow"><a href="../#lesson-15">配套短课 15</a></div></aside>
+<main><div class="meta">CHAPTER 08　 /　 运动控制与绕场　 ·　 02 / 03</div><h1>读懂会切换状态的控制器</h1><p class="lead">车已经快对准过道了，为什么不直接把转向速度设成最大？把每一次纠偏算出来。</p>
+
+<h2 id="s3"><span>8.3</span>让角度走短路</h2><div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div>
+<div class="sample"><div class="row">B · 找状态切换与阈值<button class="copy">复制</button></div><pre><code>S=src/spark_gazebo/scripts/drive_classroom_loop.py
+grep -nE 'norm|create_timer|self.state|traveled|rem |cmd\.|160' "$S"</code></pre></div>
+<p>目标 −179°，当前 +179°，直接相减是 −358°。norm 加上 360° 得 +2°。源码以弧度加减 2π，把误差收回到 [−π,π]。误差 2° 约 0.035 rad，已小于 0.04 rad 的转向阈值。</p>
+
+<h2 id="s4"><span>8.4</span>每次只执行当前状态需要的动作</h2><div class="flow"><span>等待首帧</span> → <span>turn 对准</span> → <span>记录起点</span> → <span>drive 推进并纠偏</span> → <span>下一段</span></div>
+<p>0.05 s 的定时器对应名义 20 Hz。turn 用 1.5 × 误差，再限制为 ±0.6 rad/s。进入 drive 后剩余距离 rem = 目标长度 − hypot(Δx, Δy)，即用直线位移估进度。航向修正用 1.2 倍误差，限制 ±0.30 rad/s。</p>
+<div class="sample"><div class="row">Python · drive 分支节选<button class="copy">复制</button></div><pre><code>cmd.linear.x = max(0.05, min(0.30, 0.7 * rem))</code></pre></div>
+<p>先算里面的 min 限制最高速，再用 max 保持最低速。外层判断 rem 小于 0.03 m 才直接归零。两个状态判断是连续的 if，因此刚对准也能在同一周期进入直行。</p>
+<figure data-lab="remain" data-unit="m"><label>离段末还剩<input type="range" min="0" max="0.6" step="0.01" value="0.2"></label><meter aria-hidden="true" min="0" max="0.6" value="0.2"></meter><output aria-live="polite"></output><figcaption>比较 0.02、0.03、0.20 和 0.50 米。注意小于和小于等于的差异。</figcaption></figure>
+<details><summary>自测 · 车偏到一旁，位移达到段长，能证明抵达预期点吗？</summary><p>不能。hypot 只衡量到段起点的距离，侧向偏移也会计入。该控制器没有地图避障。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="./index.html">← 上一篇</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-3.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s3">8.3　让角度走短路</a><a href="#s4">8.4　每次只执行当前状态需要的动作</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=8"></script></body></html>
