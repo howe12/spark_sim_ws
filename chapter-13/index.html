@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>地图已经有了，车在哪里？ · 第 13 章 · 自主定位 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="13" data-part="1" data-units="16">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 13 章 · 自主定位 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　地图已经有了，车在哪里？</a><a class="" href="./part-2.html">02　让地图、仿真和初始箭头对上</a><a class="" href="./part-3.html">03　定位验收要看哪三处？</a></details><div class="flow"><a href="../#lesson-16">配套短课 16</a></div></aside>
+<main><div class="meta">CHAPTER 13　 /　 自主定位　 ·　 01 / 03</div><h1>地图已经有了，车在哪里？</h1><p class="lead">教室两侧都有整齐的课桌，只给你一圈距离，很可能左右都像。让一群“可能的车”同时猜位置。</p>
+<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
+<h2 id="s1"><span>13.1</span>从建图切换到定位</h2><p>地图服务器读 PGM 与 YAML。AMCL 是自适应蒙特卡洛定位，用一组粒子表示可能的车位姿。每个粒子带 x、y、航向和权重。地图固定，程序需要不断估计车相对于地图的位置。</p>
+<div class="flow"><span>里程计推测移动</span> → <span>在地图上预测观测</span> → <span>比较真实扫描</span> → <span>更新权重</span> → <span>重采样</span></div>
+<p>设两个位置原先各占一半。看到墙角后，这次观测的相对似然为 0.8 与 0.2。相乘得 0.4 与 0.1，除以总和 0.5，归一化后为 80% 与 20%。重采样会让高权重假设更有机会保留。</p>
+<figure data-lab="amcl" data-unit="%"><label>第一个位置的先验概率<input type="range" min="0" max="100" step="5" value="50"></label><meter aria-hidden="true" min="0" max="100" value="50"></meter><output aria-live="polite"></output><figcaption>固定似然比 4:1。先验只有 10% 时，一次观测能把它提高到一半吗？这是两点简化模型。</figcaption></figure>
+
+<h2 id="s2"><span>13.2</span>一团粒子不等于正确</h2><div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/config/nav2_params.yaml">nav2_params.yaml ↗</a></div>
+<p>配置的 min_particles 为 500，max_particles 为 2000。update_min_d 为 0.25 m，update_min_a 为 0.2 rad，约 11.46°。定位更新与运动相关，静止时不要求 /amcl_pose 按雷达频率刷新。粒子也可能在错误的对称位置聚集。</p>
+<details><summary>自测 · 怎样区分左右两排？</summary><p>找非对称地标，如墙角和入口，检查不同方向的扫描是否同时贴合。仅看最近一排桌腿说服力不足。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-12/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">13.1　从建图切换到定位</a><a href="#s2">13.2　一团粒子不等于正确</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=15"></script></body></html>

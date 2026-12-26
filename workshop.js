@@ -11,7 +11,10 @@ remain:x=>x<.03?"本段结束":Math.max(.05,Math.min(.3,.7*x)).toFixed(3)+" m/s"
 beam:x=>(-180+360*x/719).toFixed(2)+"°",
 rot:x=>"地图坐标 ("+Math.cos(x*Math.PI/180).toFixed(2)+", "+(-4.2+Math.sin(x*Math.PI/180)).toFixed(2)+") m",
 ghost:x=>(4*Math.sin(x*Math.PI/180)).toFixed(3)+" m，约 "+(80*Math.sin(x*Math.PI/180)).toFixed(1)+" 格",
-span:x=>(x*.05).toFixed(2)+" m"
+span:x=>(x*.05).toFixed(2)+" m",
+amcl:x=>(100*4*x/(4*x+100-x)).toFixed(1)+"% 后验概率",
+door:x=>x<36?"理想圆也放不下":"居中每侧余量 "+((x-36)/2).toFixed(1)+" cm",
+smooth:x=>"新 y = "+(100-Math.min(x,50))+" mm"
 };
 const $=id=>document.getElementById(id);
 const {chapter,part,units}=document.body.dataset;

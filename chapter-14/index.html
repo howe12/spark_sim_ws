@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>地图上有路，车能过去吗？ · 第 14 章 · 规划与导航 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="14" data-part="1" data-units="17,18">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 14 章 · 规划与导航 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　地图上有路，车能过去吗？</a><a class="" href="./part-2.html">02　一张导航目标单经过哪些程序？</a><a class="" href="./part-3.html">03　独立完成一次单点送书</a></details><div class="flow"><a href="../#lesson-17">配套短课 17</a><a href="../#lesson-18">配套短课 18</a></div></aside>
+<main><div class="meta">CHAPTER 14　 /　 规划与导航　 ·　 01 / 03</div><h1>地图上有路，车能过去吗？</h1><p class="lead">书桌之间量出来 40 厘米。把地图放大到能看清每一个格子，再把车的宽度也画进去。</p>
+<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
+<h2 id="s1"><span>14.1</span>从占用地图到代价地图</h2><p>占用地图告诉你哪些地方可能有东西。代价地图再考虑车体大小、近期观测和离障碍物的距离，用数值表达走到某格的代价。全局图帮助找路，局部图随车观察附近风险。</p>
+<div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/config/nav2_params.yaml">nav2_params.yaml ↗</a></div>
+<p>全局启用 static_layer、obstacle_layer 和 inflation_layer，局部启用 voxel_layer 和 inflation_layer。静态层读底图，障碍层用观测更新，体素层用立体小格记录障碍并投影，膨胀层让靠近障碍的路线代价升高。</p>
+
+<h2 id="s2"><span>14.2</span>用尺子先排除不可能的路</h2><p>配置 robot_radius 为 0.18 m，圆形近似直径 0.36 m。在 0.40 m 通道正中，每侧只余 (0.40−0.36)/2 = 0.02 m，比 5 cm 的一格还小。尚未计入栅格化、定位误差和模型外伸。</p>
+<figure data-lab="door" data-unit="cm"><label>过道净宽<input type="range" min="25" max="120" step="1" value="40"></label><meter aria-hidden="true" min="25" max="120" value="40"></meter><output aria-live="polite"></output><figcaption>先设为 36，再试 60。几何余量不是通行承诺。</figcaption></figure>
+<p>膨胀半径 0.30 m 描述代价影响范围，不能把它简单看成另加的车身半径。路径远离桌腿可能稍长，却更容易跟踪。</p>
+<details><summary>自测 · 全局规划允许未知区就可以穿过灰色区域吗？</summary><p>GridBased.allow_unknown 为 true 表示搜索策略允许考虑未知区域。任务验收仍应检查观测覆盖和局部障碍，首次送书只选已知通道。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-13/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">14.1　从占用地图到代价地图</a><a href="#s2">14.2　用尺子先排除不可能的路</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=15"></script></body></html>
