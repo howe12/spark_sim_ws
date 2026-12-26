@@ -1,5 +1,12 @@
 # Spark 最小仿真工作区
 
+**[打开 Spark 移动机器人实验室 · 在线课程](https://howe12.github.io/spark_sim_ws/)**
+
+8 个模块，24 节中文实验课，适合第一次接触 ROS 2 的学习者。网页实验可直接体验，Gazebo 实操在 Ubuntu 22.04 或 Windows + WSL2 中运行。
+
+[选择运行环境](https://howe12.github.io/spark_sim_ws/#lesson-2) · [启动第一台车](https://howe12.github.io/spark_sim_ws/#lesson-3) · [交互地图](https://howe12.github.io/spark_sim_ws/#map) · [实验记录](https://howe12.github.io/spark_sim_ws/#notes)
+
+
 更新时间：2026-12-23
 定位：只运行 Gazebo 仿真，不包含 Spark 硬件驱动、机械臂、真实相机/雷达驱动。
 
@@ -138,7 +145,7 @@ source install/setup.bash
 
 ### 4.3 WSL2 快速流程
 
-适用：WSL2 + Ubuntu 22.04 + WSLg + 已安装 ROS 2 Humble。详细说明、私有仓库导入、teleop 的 D-Bus 配置、镜像加速及排障见 [WSL_DEPLOYMENT.md](WSL_DEPLOYMENT.md)。
+适用：WSL2 + Ubuntu 22.04 + WSLg + 已安装 ROS 2 Humble。详细说明、离线导入、teleop 的 D-Bus 配置、镜像加速及排障见 [WSL_DEPLOYMENT.md](WSL_DEPLOYMENT.md)。
 
 在 WSL 终端中：
 
