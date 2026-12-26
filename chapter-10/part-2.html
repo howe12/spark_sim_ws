@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>把一束距离画到教室中 · 第 10 章 · 空间坐标与 TF · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="10" data-part="2" data-units="12">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 10 章 · 空间坐标与 TF <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="" href="./index.html">01　同一条桌腿为什么有三组坐标？</a><a class="active" href="./part-2.html">02　把一束距离画到教室中</a><a class="" href="./part-3.html">03　从终端验证每一段 TF</a></details><div class="flow"><a href="../#lesson-12">配套短课 12</a></div></aside>
+<main><div class="meta">CHAPTER 10　 /　 空间坐标与 TF　 ·　 02 / 03</div><h1>把一束距离画到教室中</h1><p class="lead">书车左转 90°，桌腿明明没动，为什么原来的“正前方”变成了地图上的“上方”？</p>
+
+<h2 id="s3"><span>10.3</span>先在雷达平面画直角三角形</h2><p>距离 r 斜着量。沿前方的投影 x = r cos θ，沿左侧的投影 y = r sin θ。比如 2 m、30° 得 (1.732,1.000) m。计算机三角函数常用弧度，30° × π/180 = π/6。</p>
+
+<h2 id="s4"><span>10.4</span>先旋转，再加车的位置</h2><p>假设雷达与车身在平面内重合，车位 (a,b)，航向 ψ。把车头单位箭头画成 (cos ψ,sin ψ)，向左的箭头是 (−sin ψ,cos ψ)。沿两根箭头分别走 x、y，再加原点。</p>
+<div class="math">X = a + x cos ψ − y sin ψ<br>Y = b + x sin ψ + y cos ψ</div>
+<figure data-lab="rot" data-unit="°"><label>车头航向<input type="range" min="-180" max="180" step="15" value="90"></label><meter aria-hidden="true" min="-180" max="180" value="90"></meter><output aria-live="polite"></output><figcaption>车在 (0,−4.2)，目标始终在车前 1 米。转动车头时这是不同的假想目标。</figcaption></figure>
+
+<h2 id="s5"><span>10.5</span>消息为什么有四个数</h2><p>姿态常用四元数 (x,y,z,w)。只绕 z 转 ψ 时，前两项为零，后两项为 sin(ψ/2)、cos(ψ/2)。90° 对应 (0,0,0.7071,0.7071)。四个数整体变号仍表示同一姿态。</p>
+<details><summary>自测 · 把坐标换回车身能直接把 ψ 改成负数吗？</summary><p>先减去地图中的车位，再按 −ψ 旋转。若先旋转地图点再减原平移量，通常会错。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="./index.html">← 上一篇</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-3.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s3">10.3　先在雷达平面画直角三角形</a><a href="#s4">10.4　先旋转，再加车的位置</a><a href="#s5">10.5　消息为什么有四个数</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=10"></script></body></html>

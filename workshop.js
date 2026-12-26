@@ -7,7 +7,9 @@ offset:x=>Math.hypot(.3,x).toFixed(3)+" 米（横移固定 0.3 米）",
 rtf:x=>"RTF ≈ "+(x/10000).toFixed(2)+"，匀速行程 "+(x*.0003).toFixed(2)+" m",
 diff:x=>"v="+((x+.1)/2).toFixed(3)+" m/s，ω="+((x-.1)/.266).toFixed(3)+" rad/s",
 lap:x=>(27.2/.3/x).toFixed(1)+" 墙钟秒，仅计理想直行",
-remain:x=>x<.03?"本段结束":Math.max(.05,Math.min(.3,.7*x)).toFixed(3)+" m/s"
+remain:x=>x<.03?"本段结束":Math.max(.05,Math.min(.3,.7*x)).toFixed(3)+" m/s",
+beam:x=>(-180+360*x/719).toFixed(2)+"°",
+rot:x=>"地图坐标 ("+Math.cos(x*Math.PI/180).toFixed(2)+", "+(-4.2+Math.sin(x*Math.PI/180)).toFixed(2)+") m"
 };
 const $=id=>document.getElementById(id);
 const {chapter,part,units}=document.body.dataset;

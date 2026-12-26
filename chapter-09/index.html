@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一条桌腿，在三种数据里是什么？ · 第 9 章 · 传感器与数据 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="9" data-part="1" data-units="10,11">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 9 章 · 传感器与数据 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　一条桌腿，在三种数据里是什么？</a><a class="" href="./part-2.html">02　从一圈射线找出正前方</a><a class="" href="./part-3.html">03　给一段数据留下可重放的证据</a></details><div class="flow"><a href="../#lesson-10">配套短课 10</a><a href="../#lesson-11">配套短课 11</a></div></aside>
+<main><div class="meta">CHAPTER 09　 /　 传感器与数据　 ·　 01 / 03</div><h1>一条桌腿，在三种数据里是什么？</h1><p class="lead">车停在过道中央，雷达数字一直变，里程计几乎不变。哪一条能回答“书车前方还有多少空间”？</p>
+<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
+<h2 id="s1"><span>9.1</span>先问每个传感器能测什么</h2><p>激光雷达在一个平面内沿不同方向量距离。里程计估计车体位姿和速度。惯性测量单元 IMU 提供角速度、线加速度等信息。看见一条近距离回波，只能说明扫描面内有反射目标，不能直接把它叫作桌腿。</p>
+<div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/urdf/spark_gazebo.urdf.xacro">spark_gazebo.urdf.xacro ↗</a><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/test_matrix.csv">test_matrix.csv ↗</a></div>
+<div class="flow"><span>ray → /scan</span> → <span>diff_drive → /odom</span> → <span>imu_plugin → /imu_data</span></div>
+<p>源码中三个更新目标依次为 12、50、100 Hz。测试表 C-01 的期望栏把雷达粗写成约 10 Hz，B-02 历史记录约 11.9 Hz。报告中分别写配置、历史样本和自己的观察值。</p>
+
+<h2 id="s2"><span>9.2</span>从名字核对类型与时刻</h2><div class="sample"><div class="row">A · 单独启动基础仿真，保持运行<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1
+ros2 launch spark_gazebo spark_gazebo.launch.py gui:=false rviz:=false teleop:=false</code></pre></div>
+<div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div>
+<div class="sample"><div class="row">B · 逐条读取<button class="copy">复制</button></div><pre><code>for t in /scan /odom /imu_data; do
+  ros2 topic type "$t"
+  ros2 topic echo "$t" --once --field header --qos-reliability best_effort
+done</code></pre></div>
+<p>预期类型末尾分别是 LaserScan、Odometry 和 Imu。记录 frame_id，尤其 IMU_link 的大小写。三次 echo 先后启动，不能把这三个时间戳当成同步观测。</p>
+<details><summary>自测 · 车静止时 IMU 三轴加速度必须全为零吗？</summary><p>要看重力与传感器坐标的约定。静止时也可能看到重力相关分量。先比较角速度、姿态和静止基线。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-08/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">9.1　先问每个传感器能测什么</a><a href="#s2">9.2　从名字核对类型与时刻</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=10"></script></body></html>

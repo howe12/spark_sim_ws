@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>同一条桌腿为什么有三组坐标？ · 第 10 章 · 空间坐标与 TF · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="10" data-part="1" data-units="12">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 10 章 · 空间坐标与 TF <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　同一条桌腿为什么有三组坐标？</a><a class="" href="./part-2.html">02　把一束距离画到教室中</a><a class="" href="./part-3.html">03　从终端验证每一段 TF</a></details><div class="flow"><a href="../#lesson-12">配套短课 12</a></div></aside>
+<main><div class="meta">CHAPTER 10　 /　 空间坐标与 TF　 ·　 01 / 03</div><h1>同一条桌腿为什么有三组坐标？</h1><p class="lead">雷达说它在前方一米，地图却说它在教室后排。先给每个数补上“相对谁、何时测量”。</p>
+<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
+<h2 id="s1"><span>10.1</span>读一棵坐标树</h2><p>坐标系有原点和正方向。TF 是 ROS 中管理坐标变换及其时间关系的机制。每条边描述子坐标系相对父坐标系的位姿。沿树连接两点，就能把同一个物体的坐标换一种参照来表达。</p>
+<div class="flow"><span>map 地图</span> → <span>odom 局部里程计</span> → <span>base_footprint 底盘投影</span> → <span>base_link 车体</span> → <span>lidar_link 雷达外壳</span> → <span>laser_frame 扫描面</span></div>
+<p>普通仿真主要提供 odom 往下的链。差速插件发布 odom 到 base_footprint，机器人状态发布器根据模型提供固定连接。建图或定位时才由相应程序补上 map 到 odom。局部里程计便于连续控制，全局定位允许纠正累计偏差。</p>
+<div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/urdf/spark_gazebo.urdf.xacro">spark_gazebo.urdf.xacro ↗</a><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/urdf/spark_base_sim.urdf">spark_base_sim.urdf ↗</a><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/urdf/lidar_sim.urdf">lidar_sim.urdf ↗</a></div>
+
+<h2 id="s2"><span>10.2</span>用三个固定关节算高度</h2><p>从 base_footprint 到 base_link 上移 0.010 m，到 lidar_link 再上移 0.080 m，到 laser_frame 再上移 0.03172 m。这三段没有相对旋转，可直接相加得 0.12172 m。</p>
+<details><summary>自测 · 生成高度 0.02 m 要一起加吗？</summary><p>这里问雷达相对底盘投影的高度，生成时整车的平移会同时作用于两端，不能重复加入。</p></details>
+
+
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="../chapter-09/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s1">10.1　读一棵坐标树</a><a href="#s2">10.2　用三个固定关节算高度</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=10"></script></body></html>

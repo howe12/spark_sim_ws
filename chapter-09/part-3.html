@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>给一段数据留下可重放的证据 · 第 9 章 · 传感器与数据 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="9" data-part="3" data-units="10,11">
+<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
+<div class="shell"><aside><details id="directory"><summary>第 9 章 · 传感器与数据 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="" href="./index.html">01　一条桌腿，在三种数据里是什么？</a><a class="" href="./part-2.html">02　从一圈射线找出正前方</a><a class="active" href="./part-3.html">03　给一段数据留下可重放的证据</a></details><div class="flow"><a href="../#lesson-10">配套短课 10</a><a href="../#lesson-11">配套短课 11</a></div></aside>
+<main><div class="meta">CHAPTER 09　 /　 传感器与数据　 ·　 03 / 03</div><h1>给一段数据留下可重放的证据</h1><p class="lead">同学怀疑显示卡顿导致漏帧。保存原始消息，让两人能对同一段记录做分析。</p>
+
+<h2 id="s5"><span>9.5</span>先决定录多少</h2><p>按每秒 12 帧、每帧 720 个 4 字节距离，10 秒仅 ranges 约 345600 字节。还要算消息头、强度、其他话题和存储开销。不要据此估算相机包。</p>
+<div class="sample"><div class="row">B · 记录约十秒，Ctrl+C 后等写完<button class="copy">复制</button></div><pre><code>cd ~
+df -h .
+bagdir=$(mktemp -d "$HOME/book-bag.XXXXXX")
+echo "$bagdir"
+ros2 bag record -o "$bagdir/pass" /scan /odom /imu_data /tf /tf_static</code></pre></div>
+<div class="sample"><div class="row">B · 原窗口查元数据<button class="copy">复制</button></div><pre><code>ros2 bag info "$bagdir/pass"</code></pre></div>
+<p>检查持续时间、每种类型和消息数量。若无 ros2 bag，检查 ros-humble-ros2bag 和 ros-humble-rosbag2-storage-default-plugins 是否安装。/tf_static 可能只有少量样本，要单独核对。</p>
+
+<h2 id="s6"><span>9.6</span>隔离回放</h2><p>先结束 A。B 在原窗口回放，C 加载本章环境并在播放时测频，若错过可再播一次。不要把回放和实时仿真混在同一通信域。</p>
+<div class="sample"><div class="row">B · 播放至结束<button class="copy">复制</button></div><pre><code>ros2 bag play "$bagdir/pass"</code></pre></div>
+<div class="sample"><div class="row">C · 结束后 Ctrl+C<button class="copy">复制</button></div><pre><code>ros2 topic hz /scan</code></pre></div>
+<p>回放重发原数据，时间戳可能早于当前系统时间。这里仅比较计数与相邻间隔，不用它驱动车。记录目录并按需归档。</p>
+<details><summary>自测 · 袋里有 120 帧就证明没有掉帧吗？</summary><p>平均频率无法揭示局部停顿。还要检查相邻 stamp 的最大间隔和是否存在倒退。</p></details>
+
+<section id="task" class="task"><h2>迁移任务 · 为窄门选观测扇区</h2><p>在相同记录中比较 ±5° 与 ±20° 的有效束数、最近距离和异常空窗，解释门柱为何可能只出现在宽扇区。</p><ul><li>索引换算 25 分</li><li>有效性过滤 25 分</li><li>同帧比较 30 分</li><li>局限及复现 20 分</li></ul><details><summary>提交后再核对思路</summary><p>可在同一回调里对两种角宽分别统计。宽扇区包含窄扇区，若窄区有有效值，宽区最小值不会更大。两区都空时应报告未知。</p></details></section>
+<h2>实验报告</h2><textarea id="work" aria-label="本章记录"># 第 9 章 · 传感器与数据
+环境 / 源码版本 / 是否运行：
+话题与时间：
+雷达步长：
+扇区计数与距离：
+记录路径和回放结果：
+故障与复查：
+仍缺少的证据：
+</textarea><button id="md">导出 Markdown</button> <small>本浏览器独立保存，请导出留档</small>
+<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
+<footer><a href="./part-2.html">← 上一篇</a><button id="mark">本篇已学完</button><a class="btn primary" href="../chapter-10/">第 10 章 · 空间坐标与 TF →</a></footer></main>
+<nav><b>本篇导航</b><a href="#s5">9.5　先决定录多少</a><a href="#s6">9.6　隔离回放</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=10"></script></body></html>
