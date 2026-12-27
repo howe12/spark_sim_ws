@@ -127,11 +127,24 @@ function wheelUpdate(){let a=$('w0').value/100,b=$('w1').value/100,v=(a+b)/2,w=(
 if($('classroom')){$('classroom').innerHTML=mapView();initMap()}
 if($('wheels')){$('wheels').innerHTML=wheels();$('w0').oninput=$('w1').oninput=wheelUpdate;wheelUpdate()}
 
-for(const fig of document.querySelectorAll('figure.plate')){
- const b=document.createElement('button');b.className='expand';b.textContent='放大图示';fig.append(b);
+for(const fig of document.querySelectorAll('figure.plate'))addZoom(fig,()=>fig);
+function addZoom(container,active){
+ const b=document.createElement('button');b.className='expand';b.textContent='放大图示';container.append(b);
  b.onclick=()=>{
+  const fig=active();
   const d=document.createElement('dialog'),exit=document.createElement('button'),pan=document.createElement('div');
   exit.textContent='关闭';exit.onclick=()=>d.close();pan.className='pan';
   pan.append(fig.querySelector('svg').cloneNode(true));d.append(exit,pan,fig.querySelector('figcaption').cloneNode(true));document.body.append(d);d.onclose=()=>d.remove();d.showModal();
  };
+}
+
+for (const fig of document.querySelectorAll('.compare')) {
+ const buttons=[...fig.querySelectorAll('.switches button')];
+ const states=[...fig.querySelectorAll('.state')];
+ buttons.forEach((b,i)=>b.onclick=()=>{
+  buttons.forEach((el,j)=>{el.setAttribute('aria-pressed',String(i===j));states[j].hidden=i!==j});
+  const zoom=fig.querySelector('.expand');
+  states[i].append(zoom);
+ });
+ addZoom(states[0],()=>fig.querySelector('.state:not([hidden])'));
 }

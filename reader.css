@@ -6,3 +6,15 @@ body{background:#fff;color:#1c3339;--g:#087362;--line:#dee6e7;font-family:system
 .expand{display:block;margin:10px auto 0;padding:4px 12px;font-size:13px}
 dialog{width:min(1120px,97vw);max-width:97vw;border:0;border-radius:10px;padding:12px;color:#1d3b3b}dialog::backdrop{background:#11282fc2}dialog button{display:block;margin:0 0 8px auto}.pan{overflow:auto;max-height:73vh}.pan svg{width:100%;min-width:680px;display:block}#summary{font-size:22px}
 @media print{button.expand{display:none}}
+
+#example{color:#14483e;border-left:4px solid #21826f;padding-left:12px}
+#outline .case-link{color:#126554;font-size:13px}
+.compare{padding:16px;background:#fcfdfd}
+.compare svg{max-height:267px}
+.compare figcaption{font-size:16px;color:#264449;line-height:1.75;text-align:left;background:#edf6f3;padding:11px 15px;border-radius:5px}
+.switches{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 auto 15px}
+.switches button{border-radius:5px;padding:7px 12px}
+.switches button[aria-pressed=true]{color:white;background:#096451;border-color:#096451}
+.compare .expand{margin-top:12px}
+@media(max-width:680px){.compare{padding:10px 4px;margin-inline:-6px}.switches button{font-size:13px;padding:6px 8px}.compare figcaption{font-size:15px}.switches{gap:4px}}
+@media print{.compare .state[hidden]{display:block!important}.switches{display:none}.compare{break-inside:auto}.compare .state{break-inside:avoid}.compare svg{height:150px}}
