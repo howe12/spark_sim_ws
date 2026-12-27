@@ -1,14 +1,11 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桌上有两本一样大的书吗？ · 第 17 章 · RGB-D 视觉 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="17" data-part="1" data-units="22">
-<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
-<div class="shell"><aside><details id="directory"><summary>第 17 章 · RGB-D 视觉 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　桌上有两本一样大的书吗？</a><a class="" href="./part-2.html">02　从第 420 列算出横向距离</a><a class="" href="./part-3.html">03　用一个真实消息检查反投影</a></details><div class="flow"><a href="../#lesson-22">配套短课 22</a></div></aside>
-<main><div class="meta">CHAPTER 17　 /　 RGB-D 视觉　 ·　 01 / 03</div><h1>桌上有两本一样大的书吗？</h1><p class="lead">画面里一本书比另一本大一倍。可能它更宽，也可能只是更近。怎样把彩色图里的一个像素变成带米数的空间点？</p>
-<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
-<h2 id="s1"><span>17.1</span>颜色、深度与内参</h2><p>RGB 描述颜色，D 表示深度。深度图里一个像素通常给出沿相机光轴的 Z 值。相机内参把像素偏移换成视线方向。彩色和深度需要空间对齐、时间接近，才能把同一个像素解释为同一物点。</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 17 章　从深度图恢复三维坐标 | Spark 移动机器人</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><link rel="stylesheet" href="../reader.css?v=20"></head><body data-chapter="17" data-units="22"><header><a href="../"><b>Spark</b>第 17 章<span class="chapter-title">RGB-D 视觉</span></a><div class="row"><button data-open="book">全部章节</button><button data-open="sections">本章目录</button><a class="extra" href="#task">章末练习</a></div></header><div class="shell"><aside><h4>基础与通信</h4><a href="../chapter-01/"><em>01</em>认识机器人</a><a href="../chapter-02/"><em>02</em>部署开发环境</a><a href="../chapter-03/"><em>03</em>ROS 2 通信</a><a href="../chapter-04/"><em>04</em>Python 节点</a><h4>建模与运动</h4><a href="../chapter-05/"><em>05</em>URDF 与 Xacro</a><a href="../chapter-06/"><em>06</em>物理仿真</a><a href="../chapter-07/"><em>07</em>差速运动学</a><a href="../chapter-08/"><em>08</em>运动控制与绕场</a><h4>感知与建图</h4><a href="../chapter-09/"><em>09</em>传感器与数据</a><a href="../chapter-10/"><em>10</em>空间坐标与 TF</a><a href="../chapter-11/"><em>11</em>SLAM 原理</a><a href="../chapter-12/"><em>12</em>建图实践</a><h4>定位与导航</h4><a href="../chapter-13/"><em>13</em>自主定位</a><a href="../chapter-14/"><em>14</em>规划与导航</a><a href="../chapter-15/"><em>15</em>工程优化</a><a href="../chapter-16/"><em>16</em>综合巡检</a><h4>三维视觉</h4><a class="active" aria-current="page" href="../chapter-17/"><em>17</em>RGB-D 视觉</a><a href="../chapter-18/"><em>18</em>三维建图</a></aside><main><div class="meta">移动机器人仿真与自主导航　 /　 第 17 章</div><h1>从深度图恢复三维坐标</h1><p class="lead">同一个像素既可能对应近处的小物体，也可能对应远处的大物体。普通图像告诉我们朝哪个方向看，深度图再给出这个方向上的一个尺度。两者结合，才有可能恢复空间位置。</p><p>我们会从相似三角形推导像素到空间点的换算式。接着读取相机内参和深度编码，最后把结果放回车体坐标系，检查左右和上下是否正确。</p><details><summary>实验准备与终端命令</summary><p>本章使用已完成第 2 章部署的独立仿真环境。原生 Ubuntu 22.04 打开 Bash，Windows 在每个 PowerShell 窗口先运行 <code>wsl -d Ubuntu-22.04</code>。A、B、C、D 分别代表不同终端。先结束上一组实验，同一时间只运行一个仿真世界。每个新终端分别执行以下命令，确保没有连接真实硬件。</p><div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div></details><h2 id="s1"><span>17.1</span>颜色、深度与内参</h2><p>RGB 描述颜色，D 表示深度。深度图里一个像素通常给出沿相机光轴的 Z 值。相机内参把像素偏移换成视线方向。彩色和深度需要空间对齐、时间接近，才能把同一个像素解释为同一物点。</p>
 <div class="flow"><span>彩色图确定像素</span> → <span>对齐深度提供 Z</span> → <span>CameraInfo 给出视线</span> → <span>反投影到光学坐标</span></div>
-<div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/launch/spark_gazebo.launch.py">spark_gazebo.launch.py ↗</a><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/urdf/spark_gazebo.urdf.xacro">spark_gazebo.urdf.xacro ↗</a></div>
-<p>相机模型的传感器开关在 launch 默认关闭，显式传入 camera:=true。配置为 640 × 480，目标 30 Hz，水平视场 1.518 rad，深度范围 0.10 至 10 m。模拟传感器不包含真实设备全部噪声与标定误差。</p>
-
-<h2 id="s2"><span>17.2</span>只打开仿真相机</h2><p>结束 Nav2 和旧世界。每个终端先加载环境。</p>
+<div class="flow"><a target="_blank" rel="noopener" href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/launch/spark_gazebo.launch.py">spark_gazebo.launch.py ↗</a><a target="_blank" rel="noopener" href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/urdf/spark_gazebo.urdf.xacro">spark_gazebo.urdf.xacro ↗</a></div>
+<p>相机模型的传感器开关在 launch 默认关闭，显式传入 camera:=true。配置为 640 × 480，目标 30 Hz，水平视场 1.518 rad，深度范围 0.10 至 10 m。模拟传感器不包含真实设备全部噪声与标定误差。</p><h2 id="s2"><span>17.2</span>只打开仿真相机</h2><p>结束 Nav2 和旧世界。每个终端先加载环境。</p>
 <div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
 source /opt/ros/humble/setup.bash
 source install/setup.bash
@@ -19,9 +16,59 @@ export ROS_LOCALHOST_ONLY=1</code></pre></div>
 ros2 topic info /camera/color/image_raw --verbose
 ros2 topic hz /camera/color/image_raw</code></pre></div>
 <p>预期能发现彩色图、对齐深度、相机信息和点云。对照插件 remapping 核实实际名称。若没有图像，先查 camera 参数、生成日志和 OpenGL，再查发布者与 QoS。C-03 标为未测，看到名称仍需查样本。</p>
-<details><summary>自测 · 为什么开相机后仿真慢了？</summary><p>光栅化、深度计算和消息传输都有额外开销。仅按 RGB 三字节、30 Hz 粗算每秒约 27.65 MB，尚未计深度、点云和复制。</p></details>
+<details><summary>自测 · 为什么开相机后仿真慢了？</summary><p>光栅化、深度计算和消息传输都有额外开销。仅按 RGB 三字节、30 Hz 粗算每秒约 27.65 MB，尚未计深度、点云和复制。</p></details><button data-mark="1">标记这部分已读完</button><h2 id="s3"><span>17.3</span>读相机矩阵</h2><h3>焦距为什么能把像素换成米</h3><figure class="plate"><svg role="img" aria-label="水平截面。两个直角三角形有相同的视线夹角。" viewBox="0 0 610 264" xmlns="http://www.w3.org/2000/svg"><path d="M53 211L567 211" stroke="#163d43" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M59 211L494 36" stroke="#087965" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M221 104L221 224" stroke="#748e90" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M221 146L221 211" stroke="#305ca8" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M494 36L494 211" stroke="#c05228" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><circle cx="59" cy="211" r="5" fill="#087965" stroke="none" stroke-width="2"/><circle cx="221" cy="146" r="5" fill="#305ca8" stroke="none" stroke-width="2"/><circle cx="494" cy="36" r="5" fill="#c05228" stroke="none" stroke-width="2"/><text x="58" y="191" text-anchor="middle" fill="#163d43" font-size="17" font-weight="550">光心</text><text x="226" y="87" text-anchor="middle" fill="#163d43" font-size="17" font-weight="550">像平面</text><text x="270" y="179" text-anchor="middle" fill="#305ca8" font-size="17" font-weight="550">u − cₓ</text><text x="531" y="118" text-anchor="middle" fill="#c05228" font-size="17" font-weight="550">X</text><text x="494" y="24" text-anchor="middle" fill="#163d43" font-size="17" font-weight="550">物点</text><path d="M59 238L494 238" stroke="#305ca8" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M59 232L59 244" stroke="#305ca8" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M494 232L494 244" stroke="#305ca8" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><text x="276.5" y="257" text-anchor="middle" fill="#305ca8" font-size="16" font-weight="550">Z</text><text x="137" y="201" text-anchor="middle" fill="#305ca8" font-size="17" font-weight="550">fₓ</text></svg><figcaption><b>图 17-1</b>　水平截面。两个直角三角形有相同的视线夹角。</figcaption></figure><p>只看相机的水平截面。把像平面画在光心前面，光心、像点和物点落在同一条射线上。小三角形沿光轴的边长为 fₓ，另一边是像素离主点的水平距离 u − cₓ。大三角形沿光轴的边长是 Z，另一边是我们要求的 X。两组三角形相似，对应边之比相等。</p><div class="math">X / Z = (u − cₓ) / fₓ　　 因此 X = Z (u − cₓ) / fₓ</div><p>右边的两个像素量相除，单位消去。由此可见，Z 用米，X 就是米。沿竖直方向画同样的三角形就能求 Y。若像素位于主点，X 和 Y 都为零，此时深度才恰好等于物点到光心的直线距离。</p><div class="sample"><div class="row">B · 记录 k、分辨率和编码<button class="copy">复制</button></div><pre><code>ros2 topic echo /camera/color/camera_info --once --qos-reliability best_effort
+ros2 topic echo /camera/aligned_depth_to_color/image_raw --field encoding --once --qos-reliability best_effort</code></pre></div>
+<p>光学坐标 x 向右、y 向下、z 向前。行优先的 k 数组中 fx、fy 在 0、4，主点 cx、cy 在 2、5。焦距用像素表示。下式假设针孔模型、已处理畸变且内参与图像匹配。</p>
+<div class="math">X = (u − cx) Z / fx　　Y = (v − cy) Z / fy</div>
+<p>假设 fx=fy=400，主点 (320,240)，像素 (420,200)，Z=2 m。右偏 100 像素得 X=0.5 m，上偏 40 得 Y=−0.2 m。斜距 √(X²+Y²+Z²) 约 2.07 m。这些内参专供算例。</p>
+<figure data-lab="pixel" data-unit="px"><label>像素列 u<input type="range" min="0" max="639" step="1" value="420"></label><meter aria-hidden="true" min="0" max="639" value="420"></meter><output aria-live="polite"></output><figcaption><b>图 17-2</b>　固定 Z=2 m，fx=400 px。把列移到 320，再向左移，注意符号。</figcaption></figure><h2 id="s4"><span>17.4</span>检查深度的单位</h2><p>ROS 常用 32FC1 表示米、16UC1 表示毫米，最终以发布者规范为准。读取前检查编码、大小端和每行 step 字节数。零值、无穷或 NaN 不能直接用于投影。空洞附近先比较多个相邻有效点。</p>
+<h3>一个像素的误差有多大</h3><p>固定 Z = 2 m、fₓ = 400 px，横向错一列带来的偏差是 2 ÷ 400 = 0.005 m，即 5 mm。把目标移到 4 m 处，同样一列的误差就变成 10 mm。若像素恰好落在桌面与背景交界处，还可能直接读到后方的墙。此时只看像素坐标的误差会严重低估测量偏差。</p><details><summary>自测 · 16 位数值 1500 能直接填入 Z 吗？</summary><p>若该发布端使用毫米，须乘 0.001 得 1.5 m。误当米会把三维坐标一起放大一千倍。</p></details><button data-mark="2">标记这部分已读完</button><h2 id="s5"><span>17.5</span>读一对静止场景样本</h2><p>B 在工作区运行。这里只在相机参数不变、画面静止时取最新消息演示。运动采集需要按时间戳配对。先核对两路分辨率和标定一致。</p>
+<div class="sample"><div class="row">Ubuntu · Bash<button class="copy">复制</button></div><pre><code>/usr/bin/python3 - &lt;&lt;'PY'
+import math, struct, time, rclpy
+from sensor_msgs.msg import Image, CameraInfo
+from rclpy.qos import qos_profile_sensor_data as qos
+rclpy.init()
+n = rclpy.create_node('book_pixel')
+samples = {}
+root = '/camera/aligned_depth_to_color/'
+subs = [n.create_subscription(t, root+key,
+        lambda msg, k=key: samples.update({k:msg}), qos)
+        for t, key in [(Image,'image_raw'),(CameraInfo,'camera_info')]]
+end = time.monotonic()+8
+try:
+    while len(samples)&lt;2 and time.monotonic()&lt;end:
+        rclpy.spin_once(n, timeout_sec=0.2)
+    if len(samples)&lt;2:
+        raise RuntimeError('missing image or camera_info')
+    m, c = samples['image_raw'], samples['camera_info']
+    assert (m.width,m.height)==(c.width,c.height)
+    assert m.header.frame_id==c.header.frame_id
+    u,v = m.width//2, m.height//2
+    fmt,scale = {'32FC1':('f',1.),'16UC1':('H',.001)}[m.encoding]
+    order = '&gt;' if m.is_bigendian else '&lt;'
+    z = struct.unpack_from(order+fmt,m.data,v*m.step+u*struct.calcsize(fmt))[0]*scale
+    k = c.k
+    print(m.encoding, m.header.frame_id, u, v)
+    if math.isfinite(z) and 0.1&lt;=z&lt;=10 and k[0]&gt;0 and k[4]&gt;0:
+        print('XYZ m:',(u-k[2])*z/k[0],(v-k[5])*z/k[4],z)
+    else:
+        print('invalid depth or calibration')
+finally:
+    n.destroy_node()
+    rclpy.shutdown()
+PY</code></pre></div>
+<p>若提示 missing，逐个 echo 对齐深度与其 camera_info 的 header，检查实际话题和 QoS。KeyError 表示非示例编码，不要猜单位。断言失败时先查标定对应关系。中心正好落在空洞可换邻近像素，记录新索引。</p><h2 id="s6"><span>17.6</span>把光学点放回车上</h2><div class="sample"><div class="row">B · 查询后 Ctrl+C<button class="copy">复制</button></div><pre><code>ros2 run tf2_ros tf2_echo base_footprint camera_depth_optical_frame</code></pre></div>
+<div class="sample"><div class="row">C · 图形环境可用时<button class="copy">复制</button></div><pre><code>rviz2 --ros-args -p use_sim_time:=true</code></pre></div>
+<p>Fixed Frame 选 <code>base_footprint</code>。添加 Image 查看彩色图，再添加 PointCloud2 选 /camera/depth/color/points。若点云缺失先核对 header.<code>frame_id</code> 与 TF，再核对 Reliability。观察桌沿是否连续，与深度图空洞对照。结束 C、B。继续第 18 章可保留 A，否则结束 A。</p>
+<h3>把光学坐标换成车体坐标</h3><p>先假设相机正对车头且没有俯仰，光心与车身原点重合。相机向前、向右、向下分别对应车体向前、向右、向下，因此车体坐标按分量写成 (Z, −X, −Y)。把示例点 (0.5, −0.2, 2) 代入，得到 (2, −0.5, 0.2) m，表示前方 2 m、右侧 0.5 m、上方 0.2 m。实装相机还有安装偏移和旋转，实际换算应当使用采样时刻的 TF。</p><details><summary>自测 · 取到 XYZ 就能指导机械臂抓书吗？</summary><p>还要定位书本区域、排除背景、转换到执行机构参考系并验证标定。这里仅核对模拟视觉链路。</p></details>
 
-
-<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
-<footer><a href="../chapter-16/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
-<nav><b>本篇导航</b><a href="#s1">17.1　颜色、深度与内参</a><a href="#s2">17.2　只打开仿真相机</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=18"></script></body></html>
+<h2 id="summary">本章小结</h2><p>像素相对主点的偏移除以像素焦距，得到视线在对应方向的斜率。用斜率乘以光轴深度，得到横向或竖向距离。只有主点方向的光轴深度才等于到光心的直线距离。</p><section id="task" class="task"><h2>章末练习　测量一块书架侧板</h2><p>在同一帧同一平面取左右边缘两个像素，记录内参、深度和三维点，计算宽度并说明边缘空洞带来的误差。</p><ul><li>数据与单位 25 分</li><li>反投影 30 分</li><li>坐标和点云核验 25 分</li><li>误差说明 20 分</li></ul><details><summary>参考解答</summary><p>两点三维距离为 √(ΔX²+ΔY²+ΔZ²)。同深度同一行才可简化为像素差乘 Z 除以 fx。两端选到背景会严重高估宽度。</p></details></section>
+<h2>实验报告</h2><textarea id="work" aria-label="本章记录"># 第 17 章 · RGB-D 视觉
+环境 / 源码版本 / 是否运行：
+分辨率与编码：
+内参与时刻：
+像素和两点坐标：
+宽度与误差：
+故障与复查：
+仍缺少的证据：
+</textarea><button id="md">导出 Markdown</button> <small>本浏览器独立保存，请导出留档</small><button data-mark="3">标记这部分已读完</button><p class="smallprint">本章采用 Ubuntu 22.04 与 ROS 2 Humble。文中的演算结果和预期现象可与实验记录对照。源码以链接所指版本为准。</p><footer><a href="../chapter-16/">← 第 16 章</a><a href="#s1">回到章首</a><a class="btn primary" href="../chapter-18/">第 18 章 →</a></footer></main><nav id="outline"><h4>本章目录</h4><div class="progress">阅读进度<span id="count"></span><progress id="progress" max="3" value="0"></progress></div><a href="#s1"><em>17.1</em>颜色、深度与内参</a><a href="#s2"><em>17.2</em>只打开仿真相机</a><a href="#s3"><em>17.3</em>读相机矩阵</a><a href="#s4"><em>17.4</em>检查深度的单位</a><a href="#s5"><em>17.5</em>读一对静止场景样本</a><a href="#s6"><em>17.6</em>把光学点放回车上</a><a href="#summary">本章小结</a><a href="#task">章末练习与实验报告</a></nav></div><script src="../reader.js?v=20"></script></body></html>

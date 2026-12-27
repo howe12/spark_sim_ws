@@ -1,16 +1,1 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一次扫描能证明哪些格子空闲？ · 第 11 章 · SLAM 原理 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="11" data-part="2" data-units="13">
-<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
-<div class="shell"><aside><details id="directory"><summary>第 11 章 · SLAM 原理 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="" href="./index.html">01　同一面墙，怎么画出了两条线？</a><a class="active" href="./part-2.html">02　一次扫描能证明哪些格子空闲？</a><a class="" href="./part-3.html">03　绕回门口时，怎样认出旧地方？</a></details><div class="flow"><a href="../#lesson-13">配套短课 13</a></div></aside>
-<main><div class="meta">CHAPTER 11　 /　 SLAM 原理　 ·　 02 / 03</div><h1>一次扫描能证明哪些格子空闲？</h1><p class="lead">激光打到第一排桌腿，第二排没回波。能直接把后方涂成白色吗？</p>
-
-<h2 id="s3"><span>11.3</span>射线经过与射线终点</h2><p>把一条有效测距画成直线，起点到命中前的格子获得空闲证据，命中附近获得占用证据，遮挡后方仍然未知。实际滤波会处理量程边界、噪声和重复观察。</p>
-<div class="math">雷达　→　经过　→　经过　→　命中　│　遮挡未知</div>
-<p>ROS 的 OccupancyGrid 用一维数组存地图。常见值 −1 为未知，0 为空闲，100 为占用。宽 W 格时，第 j 行第 i 列下标为 jW+i，从 0 开始。例 W=100，(3,2) 对应 203。图像文件从顶部读行，转换时要留意上下翻转。</p>
-
-<h2 id="s4"><span>11.4</span>地图大小与细节</h2><p>分辨率 r 表示每格边长。10 m × 8 m 区域用 0.05 m 网格是 200 × 160 = 32000 格。边长减半，两轴格数各翻倍，存储格数变为四倍。更细的网格不能消除传感器偏差。</p>
-<details><summary>自测 · 为什么未知区域不能当作免费捷径？</summary><p>没有证据证明它空闲。是否允许探索未知区取决于规划策略和任务要求，送书前应先补足关键通道的观测。</p></details>
-
-
-<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
-<footer><a href="./index.html">← 上一篇</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-3.html">下一篇 →</a></footer></main>
-<nav><b>本篇导航</b><a href="#s3">11.3　射线经过与射线终点</a><a href="#s4">11.4　地图大小与细节</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=12"></script></body></html>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>同时定位与建图的原理</title><a href="./#s3">阅读第 11 章 · 射线经过与射线终点</a><script>location.replace("./"+(location.hash||"#s3"))</script></html>

@@ -1,19 +1,80 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>看到点云，为什么还没有三维地图？ · 第 18 章 · 三维建图 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="18" data-part="1" data-units="23">
-<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
-<div class="shell"><aside><details id="directory"><summary>第 18 章 · 三维建图 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　看到点云，为什么还没有三维地图？</a><a class="" href="./part-2.html">02　先为本轮实验建一个全新的库</a><a class="" href="./part-3.html">03　沿同一路线回看书架</a></details><div class="flow"><a href="../#lesson-23">配套短课 23</a></div></aside>
-<main><div class="meta">CHAPTER 18　 /　 三维建图　 ·　 01 / 03</div><h1>看到点云，为什么还没有三维地图？</h1><p class="lead">书车经过讲台，桌面从相机视野里消失。怎样让先前看见的桌面仍留在同一个地方？</p>
-<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
-<h2 id="s1"><span>18.1</span>让不同时间的点共享坐标</h2><p>单帧点云随相机移动。先用第 17 章的内参把深度像素变成光学点，再用采样时刻的相机外参把点换到车体，最后用该时刻的车位姿换到地图。每一帧都要保存对应关系，才能在位姿修正后重新对齐。</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 18 章　用 RGB-D 数据重建教室 | Spark 移动机器人</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><link rel="stylesheet" href="../reader.css?v=20"></head><body data-chapter="18" data-units="23"><header><a href="../"><b>Spark</b>第 18 章<span class="chapter-title">三维建图</span></a><div class="row"><button data-open="book">全部章节</button><button data-open="sections">本章目录</button><a class="extra" href="#task">章末练习</a></div></header><div class="shell"><aside><h4>基础与通信</h4><a href="../chapter-01/"><em>01</em>认识机器人</a><a href="../chapter-02/"><em>02</em>部署开发环境</a><a href="../chapter-03/"><em>03</em>ROS 2 通信</a><a href="../chapter-04/"><em>04</em>Python 节点</a><h4>建模与运动</h4><a href="../chapter-05/"><em>05</em>URDF 与 Xacro</a><a href="../chapter-06/"><em>06</em>物理仿真</a><a href="../chapter-07/"><em>07</em>差速运动学</a><a href="../chapter-08/"><em>08</em>运动控制与绕场</a><h4>感知与建图</h4><a href="../chapter-09/"><em>09</em>传感器与数据</a><a href="../chapter-10/"><em>10</em>空间坐标与 TF</a><a href="../chapter-11/"><em>11</em>SLAM 原理</a><a href="../chapter-12/"><em>12</em>建图实践</a><h4>定位与导航</h4><a href="../chapter-13/"><em>13</em>自主定位</a><a href="../chapter-14/"><em>14</em>规划与导航</a><a href="../chapter-15/"><em>15</em>工程优化</a><a href="../chapter-16/"><em>16</em>综合巡检</a><h4>三维视觉</h4><a href="../chapter-17/"><em>17</em>RGB-D 视觉</a><a class="active" aria-current="page" href="../chapter-18/"><em>18</em>三维建图</a></aside><main><div class="meta">移动机器人仿真与自主导航　 /　 第 18 章</div><h1>用 RGB-D 数据重建教室</h1><p class="lead">相机向前移动半米，门框在两帧深度图中就有了不同的坐标。若把两帧直接叠在一起，静止的门框会出现两次。要让两次测量落在同一处，我们需要知道拍摄每一帧时相机在哪里。</p><p>本章以一根门框为参照，说明多帧点云如何配准，再检查 RTAB-Map 的输入、坐标变换和数据库。实验结束后，我们还要从旧视角是否保留、重叠处能否对齐来判断重建质量。</p><details><summary>实验准备与终端命令</summary><p>本章使用已完成第 2 章部署的独立仿真环境。原生 Ubuntu 22.04 打开 Bash，Windows 在每个 PowerShell 窗口先运行 <code>wsl -d Ubuntu-22.04</code>。A、B、C、D 分别代表不同终端。先结束上一组实验，同一时间只运行一个仿真世界。每个新终端分别执行以下命令，确保没有连接真实硬件。</p><div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div></details><h2 id="s1"><span>18.1</span>让不同时间的点共享坐标</h2><h3>同一根门框的两次测量</h3><figure class="plate"><svg role="img" aria-label="两次测距相差半米，换到同一坐标系后，门框都在 2 m 处。" viewBox="0 0 610 240" xmlns="http://www.w3.org/2000/svg"><path d="M484 15L484 214" stroke="#163d43" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><text x="534" y="114" text-anchor="middle" fill="#163d43" font-size="17" font-weight="550">门框</text><circle cx="84" cy="64" r="9" fill="#087965" stroke="none" stroke-width="2"/><path d="M84 64L477 64" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M477 64L468.13005077220714 68.61779175541483" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M477 64L468.13005077220714 59.38220824458517" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><text x="284" y="51" text-anchor="middle" fill="#087965" font-size="17" font-weight="550">2.0 m</text><text x="84" y="99" text-anchor="middle" fill="#163d43" font-size="17" font-weight="550">相机 0 m</text><circle cx="184" cy="164" r="9" fill="#087965" stroke="none" stroke-width="2"/><path d="M184 164L477 164" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M477 164L468.13005077220714 168.61779175541483" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M477 164L468.13005077220714 159.38220824458517" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><text x="334" y="151" text-anchor="middle" fill="#087965" font-size="17" font-weight="550">1.5 m</text><text x="184" y="199" text-anchor="middle" fill="#163d43" font-size="17" font-weight="550">相机 0.5 m</text></svg><figcaption><b>图 18-1</b>　两次测距相差半米，换到同一坐标系后，门框都在 2 m 处。</figcaption></figure><p>只考虑前后方向。第一帧中相机位于 0 m，量到门框在前方 2.0 m。第二帧中相机位于 0.5 m，门框在前方 1.5 m。两帧分别计算 0 + 2.0 与 0.5 + 1.5，结果都为 2 m。若把第二帧错配给相机位于 0.4 m 时的姿态，就会在 1.9 m 处多出一根门框。</p><p>三维情形还要处理旋转。我们把坐标变换记作 T，箭头由原坐标系指向目标坐标系。运算从最右边的点开始，先换到车体，再换到地图。</p><div class="math">p地图 = T(地图←车体，t) × T(车体←相机，t) × p相机</div><p>这里用齐次坐标表示点，即在 (X, Y, Z) 后面补一个 1，让同一次矩阵乘法能包含旋转和平移。回环修正会改变过去的相机位姿。因此若保留各帧的原始点及其位姿，之后就能重新计算它们在地图中的位置。</p><p>单帧点云随相机移动。先用第 17 章的内参把深度像素变成光学点，再用采样时刻的相机外参把点换到车体，最后用该时刻的车位姿换到地图。每一帧都要保存对应关系，才能在位姿修正后重新对齐。</p>
 <div class="flow"><span>RGB 与深度</span> → <span>配对扫描和运动估计</span> → <span>建立关键帧与约束</span> → <span>闭环优化</span> → <span>按位姿拼接</span></div>
-<p>RTAB-Map 维护带传感器记录的图。邻近帧描述短程运动，重返旧地点可能产生回环。位置图、彩色点云、占用栅格和数据库各有用途，不能互相代替验收。</p>
-
-<h2 id="s2"><span>18.2</span>把配置注释与实际取值分开</h2><div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/config/rtabmap_3d.yaml">rtabmap_3d.yaml ↗</a><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/launch/slam_rtabmap.launch.py">slam_rtabmap.launch.py ↗</a></div>
-<p>subscribe_depth 和 subscribe_scan 为 true，subscribe_rgbd 为 false，分别接收图像与深度而非打包的 RGBD 消息。approx_sync 允许近似时间配对。0.2 m/s 前进时，错开 0.1 s 已相差 2 cm；转弯时远处墙角可能错开更多。</p>
+<p>RTAB-Map 维护带传感器记录的图。邻近帧描述短程运动，重返旧地点可能产生回环。位置图、彩色点云、占用栅格和数据库各有用途，不能互相代替验收。</p><h2 id="s2"><span>18.2</span>把配置注释与实际取值分开</h2><div class="flow"><a target="_blank" rel="noopener" href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/config/rtabmap_3d.yaml">rtabmap_3d.yaml ↗</a><a target="_blank" rel="noopener" href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/launch/slam_rtabmap.launch.py">slam_rtabmap.launch.py ↗</a></div>
+<p>subscribe_depth 和 subscribe_scan 为 true，subscribe_rgbd 为 false，分别接收图像与深度而非打包的 RGBD 消息。approx_sync 允许近似时间配对。0.2 m/s 前进时，错开 0.1 s 已相差 2 cm。转弯时远处墙角可能错开更多。</p>
 <p>Grid/3D 为 true，Grid/FromDepth 却为 false。不能只凭注释认定深度已用于生成占用栅格。Reg/Force3DoF 为 true 也表示配准运动受平面自由度约束。二维车体运动和环境中有高度的点可以同时成立。</p>
-<figure data-lab="vox" data-unit="cm"><label>立方体体素边长<input type="range" min="2" max="20" step="1" value="5"></label><meter aria-hidden="true" min="2" max="20" value="5"></meter><output aria-live="polite"></output><figcaption>按 10 × 8 × 3 m 房间密铺估算。体素是立体网格单元，实际稀疏存储和数据库大小还受观测数量影响。</figcaption></figure>
-<details><summary>自测 · 把边长从 5 cm 减到 2.5 cm，单元数怎样变？</summary><p>三个方向各翻一倍，理论密铺数乘八。不能直接推断数据库文件也增大八倍。</p></details>
+<figure data-lab="vox" data-unit="cm"><label>立方体体素边长<input type="range" min="2" max="20" step="1" value="5"></label><meter aria-hidden="true" min="2" max="20" value="5"></meter><output aria-live="polite"></output><figcaption><b>图 18-2</b>　按 10 × 8 × 3 m 房间密铺估算。体素是立体网格单元，实际稀疏存储和数据库大小还受观测数量影响。</figcaption></figure>
+<details><summary>自测 · 把边长从 5 cm 减到 2.5 cm，单元数怎样变？</summary><p>三个方向各翻一倍，理论密铺数乘八。不能直接推断数据库文件也增大八倍。</p></details><button data-mark="1">标记这部分已读完</button><h2 id="s3"><span>18.3</span>核对输入再决定是否启动</h2><details><summary>在本页查看相机仿真的启动命令</summary><p>如已启动相机仿真，沿用当前 A。否则先结束旧世界，在新终端 A 依次执行下面两块。</p><div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div><div class="sample"><div class="row">A · 开相机，保留进程<button class="copy">复制</button></div><pre><code>ros2 launch spark_gazebo spark_gazebo.launch.py gui:=false rviz:=false teleop:=false camera:=true</code></pre></div></details><p>沿用第 17 章 camera:=true 的 A，停掉其他建图及定位节点。新开 B、C、D，各加载下方环境。B 先检查软件包及空间。</p>
+<div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div>
+<div class="sample"><div class="row">B · 只读检查<button class="copy">复制</button></div><pre><code>ros2 pkg prefix rtabmap_slam
+df -h "$HOME"
+ros2 topic list -t | grep -E 'camera|scan|odom|clock'
+grep -nE 'delete_db|remappings' src/spark_gazebo/launch/slam_rtabmap.launch.py</code></pre></div>
+<p>若缺包，在工作区执行 bash scripts/install_deps.sh --with-rtabmap，再重新加载环境并查前缀。逐路用 ros2 topic hz 加下方命令中的实际输入名测频，每次 Ctrl+C。核实 <code>/clock</code>、图像头、<code>/scan</code> 和 odom 到光学坐标的变换。输入不全先回第 17 章。</p><h2 id="s4"><span>18.4</span>保留原文件，只用本轮副本</h2><p>本实验明确选择从深度生成栅格。B 创建新目录并在副本中设置数据库、深度来源和三维开关。若版本改名或参数未声明，先复核运行日志和参数列表。不要运行原始带清库选项的 launch。</p>
+<div class="sample"><div class="row">B · 每轮新建一次，检查路径后再继续<button class="copy">复制</button></div><pre><code>cd ~/spark_sim_ws
+run_dir=$(mktemp -d "$HOME/book-3d.XXXXXX")
+echo "$run_dir"
+/usr/bin/python3 - "$run_dir" &lt;&lt;'PY'
+import sys, yaml
+from pathlib import Path
+folder = Path(sys.argv[1])
+assert folder.is_dir() and folder.name.startswith('book-3d.')
+data = yaml.safe_load(Path('src/spark_gazebo/config/rtabmap_3d.yaml').read_text())
+params = data['rtabmap']['ros__parameters']
+params['database_path'] = str(folder/'room.db')
+params['Grid/FromDepth'] = 'true'
+params['Grid/3D'] = 'true'
+with (folder/'trial.yaml').open('x') as f:
+    yaml.safe_dump(data, f, sort_keys=False)
+PY
+grep -E 'database_path|Grid/3D|Grid/FromDepth' "$run_dir/trial.yaml"</code></pre></div>
+<p>若缺 yaml 模块，可用 sudo apt install python3-yaml。确认显示的路径确实位于刚创建的新目录。数据库启动前应不存在。</p>
+<div class="sample"><div class="row">B · 直接运行节点，保留日志<button class="copy">复制</button></div><pre><code>test -s "$run_dir/trial.yaml" &amp;&amp; test ! -e "$run_dir/room.db" &amp;&amp;
+ros2 run rtabmap_slam rtabmap --ros-args \
+  --params-file "$run_dir/trial.yaml" \
+  -r rgb/image:=/camera/color/image_raw \
+  -r rgb/camera_info:=/camera/color/camera_info \
+  -r depth/image:=/camera/aligned_depth_to_color/image_raw \
+  -r depth/camera_info:=/camera/aligned_depth_to_color/camera_info \
+  -r scan:=/scan -r odom:=/odom</code></pre></div>
+<p>启动时查日志中的实际数据库路径。若不是新目录或出现参数不支持提示，停止 B 并复核。不要为重试删除已有库。</p>
+<details><summary>自测 · 为什么先生成 YAML 再启动？</summary><p>可以在节点打开数据库之前检查路径与配置，且试验副本能随报告一起归档，便于复现。</p></details><button data-mark="2">标记这部分已读完</button><h2 id="s5"><span>18.5</span>确认节点收到了什么</h2><div class="sample"><div class="row">C · 查输入、参数、输出和变换，Ctrl+C 停查询<button class="copy">复制</button></div><pre><code>ros2 node info /rtabmap
+ros2 param get /rtabmap database_path
+ros2 param get /rtabmap Grid/FromDepth
+ros2 topic list -t | grep -E 'cloud|map|info'
+ros2 run tf2_ros tf2_echo map base_footprint</code></pre></div>
+<p>若名称不同先用 ros2 node list 确认。若提示旧参数迁移，查 ros2 param list /rtabmap 和启动警告，按安装版本核实有效的深度来源，不把旧键存在当作生效证明。若一直等待数据，查订阅端 QoS、时间同步和 TF，暂时不要增加队列掩盖问题。</p>
+<p>Rtabmap/DetectionRate 配为 2.0。按 0.15 m/s 估计，相隔 0.5 s 走 0.075 m，低于 RGBD/LinearUpdate 配置的 0.1 m。处理一次并不保证每次都新增关键帧。还要结合角度和实际日志。</p><h3>帧率和关键帧数量为什么不同</h3><p>假设传感器每秒产生 30 幅图像，建图节点每秒只尝试处理两次。在输入连续且速度稳定的理想情况下，两次处理之间已经经过约 15 幅图像。若建图程序要求相对上一个保留位置至少前进 0.1 m，第一次只前进 0.075 m，第二次才累计到 0.15 m。这个算例只考虑直线位移，实际还会受旋转、同步和节点配置影响。</p><h2 id="s6"><span>18.6</span>检查点云的保留与对齐</h2><p>在 C 启动 rviz2 --ros-args -p use_sim_time:=true，Fixed Frame 选 map。从实际话题列表确认建图节点提供的 PointCloud2 或地图输出，再添加显示。若只有相机原始点云，先记三维输出待验，不把单帧充当建图成果。</p>
+<p>D 按本节的低速遥控步骤确认独占和看门狗，保持画面可见，短距离走过同一个墙角再回看。按 k 停稳，结束遥控。对比离开视野后旧点是否仍保留、同一桌沿是否出现双层、日志是否有回环记录。没有回环证据单独标注。</p><h3>分辨相似的重影</h3><div class="scroll"><table><tr><th>观察结果</th><th>可能原因</th><th>可以怎样区分</th></tr><tr><td>静止时轮廓就错开</td><td>深度和彩色图未对齐，或相机外参有偏差</td><td>用固定墙边比较彩色边缘和深度跳变</td></tr><tr><td>直行越快，两层间距越大</td><td>图像和位姿时间不一致</td><td>放慢速度，核对时间差与速度乘积</td></tr><tr><td>短程清楚，绕行后旧门框出现两次</td><td>位姿累计漂移或回环未成立</td><td>核对轨迹、回环记录和重访时的重叠区域</td></tr><tr><td>转过身旧墙就消失</td><td>画面可能只显示当前帧</td><td>检查显示话题的发布者，确认是否为累计地图</td></tr></table></div><details><summary>在本页查看低速遥控与停车步骤</summary><p>在 D 查看订阅端和超时。确认仅连接本地仿真、没有其他运动控制器、看门狗超时为 0.8 s、激光持续更新，且画面可见、周围空旷。按 Ctrl+C 停止测频。</p><div class="sample"><div class="row">B · 确认约 0.8 秒超时，测频后 Ctrl+C<button class="copy">复制</button></div><pre><code>ros2 topic info /cmd_vel --verbose
+ros2 param get /cmd_vel_watchdog timeout
+ros2 topic hz /scan</code></pre></div><div class="sample"><div class="row">C · 仅限可观察的隔离仿真<button class="copy">复制</button></div><pre><code>ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p speed:=0.15 -p turn:=0.3</code></pre></div><p>保持 D 获得焦点，按 i 短距离前进，按 k 停车，核实里程计速度归零。异常时终止仿真。</p></details><h2 id="s7"><span>18.7</span>停写以后再归档</h2><p>先关闭 D 和 C 的观察，B Ctrl+C 等节点完全退出，再在原 B 检查文件。最后关闭 A。</p>
+<div class="sample"><div class="row">B · 不删除或覆盖原库<button class="copy">复制</button></div><pre><code>ls -lh "$run_dir"
+test -s "$run_dir/room.db" &amp;&amp; echo "database present"
+du -sh "$run_dir"</code></pre></div>
+<p>连同配置、日志、截图和可能的数据库伴随文件一起保存。若另装有 rtabmap-databaseViewer，可在退出后对库副本查看节点、约束与帧内容。测试矩阵 D-03、E-02 仍需实机环境中的仿真验收。本课程不操作物理机器人。</p>
+<details><summary>自测 · 有非空数据库就能宣布建图完成吗？</summary><p>还需有效关键帧、连续轨迹、有高度结构的持久地图和重访对齐证据。数据库能打开只说明存档可读。</p></details>
 
-
-<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
-<footer><a href="../chapter-17/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
-<nav><b>本篇导航</b><a href="#s1">18.1　让不同时间的点共享坐标</a><a href="#s2">18.2　把配置注释与实际取值分开</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=18"></script></body></html>
+<h2 id="summary">本章小结</h2><p>把不同时间的点云放进同一张地图，需要每帧对应的相机内参、安装位姿和拍摄时刻的车位姿。单帧清楚、旧视角能够保留、重访同一处仍能对齐，分别检验了从测量到整幅地图的不同环节。</p><section id="task" class="task"><h2>章末练习　交付同一教室的两种地图</h2><p>把第 12 章 PGM 与本轮三维成果放在一起，标出桌腿、桌面和遮挡区，解释哪些信息适合平面导航，哪些需要深度观测。</p><ul><li>输入与配置隔离 25 分</li><li>坐标和同步 20 分</li><li>三维结构及重访 30 分</li><li>数据库、复现与待验项 25 分</li></ul><details><summary>参考解答</summary><p>低位雷达可能扫到桌腿却漏掉桌面。三维观测能补充高度，但仍受视场和遮挡限制。给出一处两图一致和一处不一致的证据，并解释依据。</p></details></section>
+<h2>实验报告</h2><textarea id="work" aria-label="本章记录"># 第 18 章 · 三维建图
+环境 / 源码版本 / 是否运行：
+输入与时钟：
+数据库和副本路径：
+有效帧与轨迹：
+高度证据：
+回环与重影：
+课程总复盘：
+故障与复查：
+仍缺少的证据：
+</textarea><button id="md">导出 Markdown</button> <small>本浏览器独立保存，请导出留档</small><button data-mark="3">标记这部分已读完</button><p class="smallprint">本章采用 Ubuntu 22.04 与 ROS 2 Humble。文中的演算结果和预期现象可与实验记录对照。源码以链接所指版本为准。</p><footer><a href="../chapter-17/">← 第 17 章</a><a href="#s1">回到章首</a><a class="btn primary" href="../#notes">实验记录 →</a></footer></main><nav id="outline"><h4>本章目录</h4><div class="progress">阅读进度<span id="count"></span><progress id="progress" max="3" value="0"></progress></div><a href="#s1"><em>18.1</em>让不同时间的点共享坐标</a><a href="#s2"><em>18.2</em>把配置注释与实际取值分开</a><a href="#s3"><em>18.3</em>核对输入再决定是否启动</a><a href="#s4"><em>18.4</em>保留原文件，只用本轮副本</a><a href="#s5"><em>18.5</em>确认节点收到了什么</a><a href="#s6"><em>18.6</em>检查点云的保留与对齐</a><a href="#s7"><em>18.7</em>停写以后再归档</a><a href="#summary">本章小结</a><a href="#task">章末练习与实验报告</a></nav></div><script src="../reader.js?v=20"></script></body></html>

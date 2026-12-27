@@ -1,9 +1,8 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>路径拐角更圆，车就一定更稳吗？ · 第 15 章 · 工程优化 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="15" data-part="1" data-units="19,20,21">
-<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
-<div class="shell"><aside><details id="directory"><summary>第 15 章 · 工程优化 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　路径拐角更圆，车就一定更稳吗？</a><a class="" href="./part-2.html">02　让两次试验只差一个参数</a><a class="" href="./part-3.html">03　给优化结论设一道门槛</a></details><div class="flow"><a href="../#lesson-19">配套短课 19</a><a href="../#lesson-20">配套短课 20</a><a href="../#lesson-21">配套短课 21</a></div></aside>
-<main><div class="meta">CHAPTER 15　 /　 工程优化　 ·　 01 / 03</div><h1>路径拐角更圆，车就一定更稳吗？</h1><p class="lead">书车转过桌角时贴得太近。先画出原始路径、平滑路径和实际轨迹，再决定该改哪一层。</p>
-<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
-<h2 id="s1"><span>15.1</span>从配置追到实现</h2><div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/config/nav2_params.yaml">nav2_params.yaml ↗</a><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/behavior_trees/navigate_to_pose_smoothed.xml">navigate_to_pose_smoothed.xml ↗</a><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_nav_planner/src/partial_smoother.cpp">partial_smoother.cpp ↗</a></div>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 15 章　路径平滑与对照实验 | Spark 移动机器人</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><link rel="stylesheet" href="../reader.css?v=20"></head><body data-chapter="15" data-units="19,20,21"><header><a href="../"><b>Spark</b>第 15 章<span class="chapter-title">工程优化</span></a><div class="row"><button data-open="book">全部章节</button><button data-open="sections">本章目录</button><a class="extra" href="#task">章末练习</a></div></header><div class="shell"><aside><h4>基础与通信</h4><a href="../chapter-01/"><em>01</em>认识机器人</a><a href="../chapter-02/"><em>02</em>部署开发环境</a><a href="../chapter-03/"><em>03</em>ROS 2 通信</a><a href="../chapter-04/"><em>04</em>Python 节点</a><h4>建模与运动</h4><a href="../chapter-05/"><em>05</em>URDF 与 Xacro</a><a href="../chapter-06/"><em>06</em>物理仿真</a><a href="../chapter-07/"><em>07</em>差速运动学</a><a href="../chapter-08/"><em>08</em>运动控制与绕场</a><h4>感知与建图</h4><a href="../chapter-09/"><em>09</em>传感器与数据</a><a href="../chapter-10/"><em>10</em>空间坐标与 TF</a><a href="../chapter-11/"><em>11</em>SLAM 原理</a><a href="../chapter-12/"><em>12</em>建图实践</a><h4>定位与导航</h4><a href="../chapter-13/"><em>13</em>自主定位</a><a href="../chapter-14/"><em>14</em>规划与导航</a><a class="active" aria-current="page" href="../chapter-15/"><em>15</em>工程优化</a><a href="../chapter-16/"><em>16</em>综合巡检</a><h4>三维视觉</h4><a href="../chapter-17/"><em>17</em>RGB-D 视觉</a><a href="../chapter-18/"><em>18</em>三维建图</a></aside><main><div class="meta">移动机器人仿真与自主导航　 /　 第 15 章</div><h1>路径平滑与对照实验</h1><p class="lead">一条折线经过三个点，中间的点向外突出了 10 cm。我们把它向内挪一点，转角就会变缓。若弯道内侧恰好有一张桌子，这次调整也可能让车更靠近桌角。</p><p>本章沿配置文件找到实际运行的平滑器，算出一个路径点允许移动的距离，再用两组条件相同的导航实验，检查路径变化和行驶结果之间的关系。</p><details><summary>实验准备与终端命令</summary><p>本章使用已完成第 2 章部署的独立仿真环境。原生 Ubuntu 22.04 打开 Bash，Windows 在每个 PowerShell 窗口先运行 <code>wsl -d Ubuntu-22.04</code>。A、B、C、D 分别代表不同终端。先结束上一组实验，同一时间只运行一个仿真世界。每个新终端分别执行以下命令，确保没有连接真实硬件。</p><div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div></details><h2 id="s1"><span>15.1</span>从配置追到实现</h2><div class="flow"><a target="_blank" rel="noopener" href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/config/nav2_params.yaml">nav2_params.yaml ↗</a><a target="_blank" rel="noopener" href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/behavior_trees/navigate_to_pose_smoothed.xml">navigate_to_pose_smoothed.xml ↗</a><a target="_blank" rel="noopener" href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_nav_planner/src/partial_smoother.cpp">partial_smoother.cpp ↗</a></div>
 <p>行为树注释提到 SimpleSmoother。看实际 SmoothPath 传入的 ID，再去 YAML 查 partial_smoother.plugin，得到 spark_nav_planner/PartialSmoother。最后在 C++ 文件末尾查插件导出。类的默认值也可能被 YAML 改写。</p>
 <div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
 source /opt/ros/humble/setup.bash
@@ -12,13 +11,58 @@ export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
 export ROS_LOCALHOST_ONLY=1</code></pre></div>
 <div class="sample"><div class="row">C · 对照两层参数<button class="copy">复制</button></div><pre><code>grep -A10 '^smoother_server:' src/spark_gazebo/config/nav2_params.yaml
 grep -nE 'declare\(|margin_|max_shift_|sum_w|PLUGINLIB' src/spark_nav_planner/src/partial_smoother.cpp</code></pre></div>
-<p>工程配置起点保护 0.8 m、末端保护 0.5 m、窗口 3、迭代 1 次、最大偏移 0.02 m。源码默认最大偏移 0.05 m。只读默认值会高估实际允许的位移。</p>
+<p>工程配置起点保护 0.8 m、末端保护 0.5 m、窗口 3、迭代 1 次、最大偏移 0.02 m。源码默认最大偏移 0.05 m。只读默认值会高估实际允许的位移。</p><h2 id="s2"><span>15.2</span>手算一个中间点</h2><p>先累计相邻点距离，得到沿路径的里程。离两端太近的点跳过。取远离端点的三个等间距点，y 分别为 0、0.10、0 m。权重 1、2、1，平滑候选 y 为 0.05 m。若 x 不变，需要移 0.05 m，受到 0.02 m 限制，实际新 y 为 0.08 m。</p>
+<figure data-lab="smooth" data-unit="mm"><label>允许的最大偏移<input type="range" min="0" max="70" step="1" value="20"></label><meter aria-hidden="true" min="0" max="70" value="20"></meter><output aria-live="polite"></output><figcaption><b>图 15-1</b>　将上限调到 60 mm，观察何时停止变化。限幅作用在二维位移向量上。</figcaption></figure>
+<h3>为什么只移动了两厘米</h3><figure class="plate"><svg role="img" aria-label="沿纵向平滑一个路径点。横纵轴比例仅为示意。" viewBox="0 0 610 240" xmlns="http://www.w3.org/2000/svg"><path d="M71 194L300 36L529 194" stroke="#748e90" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5"/><path d="M71 194L300 115L529 194" stroke="#305ca8" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M71 194L300 68L529 194" stroke="#087965" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><circle cx="300" cy="36" r="5" fill="#748e90" stroke="none" stroke-width="2"/><text x="290" y="29" text-anchor="end" fill="#748e90" font-size="16" font-weight="550">原点 100 mm</text><circle cx="300" cy="68" r="5" fill="#087965" stroke="none" stroke-width="2"/><text x="290" y="61" text-anchor="end" fill="#087965" font-size="16" font-weight="550">限幅后 80 mm</text><circle cx="300" cy="115" r="5" fill="#305ca8" stroke="none" stroke-width="2"/><text x="290" y="108" text-anchor="end" fill="#305ca8" font-size="16" font-weight="550">候选点 50 mm</text><text x="300" y="221" text-anchor="middle" fill="#163d43" font-size="17" font-weight="550">相邻两点的纵坐标均为 0</text></svg><figcaption><b>图 15-2</b>　沿纵向平滑一个路径点。横纵轴比例仅为示意。</figcaption></figure><p>把中点纵坐标算两次，两侧各算一次，相当于先求两侧的平均值，再把中点向这个平均值移动一半。原来是 100 mm，两侧平均为 0，候选点就落在 50 mm。由于只允许移动 20 mm，中点最终落在 80 mm。</p><p>若横纵两个方向都要改，分别限制每个方向会放大总位移。例如候选变化为 (30, 40) mm，长度为 50 mm。将向量整体乘 20/50，得到 (12, 16) mm，长度恰为 20 mm，方向也没有改变。若分别裁成 (20, 20) mm，反而会移动约 28.3 mm。</p><details><summary>自测 · 一条 1.2 m 的短路径为什么可能完全没变？</summary><p>两端保护区合计 1.3 m，源码会提前返回成功。成功不等于改动过路径。</p></details><button data-mark="1">标记这部分已读完</button><h2 id="s3"><span>15.3</span>先采集基线</h2><details><summary>在本页展开默认地图的启动与定位步骤</summary><p>仅在没有运行仿真时启动一次。Ubuntu 22.04 的 A、B、C 各加载下列环境。Windows 先进入 WSL2 的 Ubuntu。</p><div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div><div class="sample"><div class="row">A · 单独启动基础仿真，保持运行<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1
+ros2 launch spark_gazebo spark_gazebo.launch.py gui:=false rviz:=false teleop:=false</code></pre></div><div class="sample"><div class="row">B · 等待 A 生成实体后启动<button class="copy">复制</button></div><pre><code>ros2 launch spark_gazebo nav2_classroom.launch.py rviz:=true</code></pre></div><div class="sample"><div class="row">C · 检查生命周期<button class="copy">复制</button></div><pre><code>ros2 lifecycle get /map_server
+ros2 lifecycle get /amcl
+ros2 topic echo /map --once --field info --qos-durability transient_local</code></pre></div><p>等待 map_server 与 amcl 均为 active。在 RViz 中选择 2D Pose Estimate，从后排中央 (0, −4.2) m 向地图 +y 拖动。默认地图与默认出生点配套使用。检查墙角、远墙和门口的激光回波能否同时与地图重合。若不吻合，先核对初始位置和方向，暂不发送目标。</p></details><p>按本节提供的步骤启动 A 和 B，确认默认地图定位正确。C 在工作区读取实际值。不一致时检查安装前缀和参数文件，再决定是否继续。</p>
+<div class="sample"><div class="row">C · 记录运行值<button class="copy">复制</button></div><pre><code>ros2 param get /smoother_server partial_smoother.max_shift
+ros2 param get /controller_server controller_frequency
+ros2 param get /controller_server FollowPath.max_vel_x
+ros2 pkg prefix spark_gazebo</code></pre></div>
+<p>预期分别为 0.02、20.0 和 0.22。20 Hz 是周期目标，不能单凭配置证明每次都赶上截止时间。保持相同世界、起点、目标、图形选项与预热条件。</p><h2 id="s4"><span>15.4</span>创建对照副本</h2><p>先取消目标并停 B、A。下方命令将安装目录里的启动文件复制到独立目录，并把参数文件位置改成本地副本。其余资源仍来自原安装包。两组都使用同一方式启动。</p>
+<div class="sample"><div class="row">C · 保留 trial 变量<button class="copy">复制</button></div><pre><code>cd ~/spark_sim_ws
+trial=$(mktemp -d "$HOME/book-trial.XXXXXX")
+echo "$trial"
+share=$(ros2 pkg prefix --share spark_gazebo)
+/usr/bin/python3 - "$share" "$trial" &lt;&lt;'PY'
+import sys
+from pathlib import Path
+share, out = map(Path, sys.argv[1:])
+launch = (share/'launch/nav2_classroom.launch.py').read_text()
+params = (share/'config/nav2_params.yaml').read_text()
+key = "os.path.join(pkg_share, 'config', 'nav2_params.yaml')"
+assert launch.count(key) == params.count('max_shift: 0.02') == 1
+for tag, limit in [('a', '0.02'), ('b', '0.01')]:
+    y = out/(tag+'.yaml')
+    y.write_text(params.replace('max_shift: 0.02','max_shift: '+limit))
+    (out/(tag+'.launch.py')).write_text(launch.replace(key,repr(str(y))))
+PY
+diff -u "$trial/a.yaml" "$trial/b.yaml"</code></pre></div>
+<p>diff 应只显示 max_shift 一行变化，存在差异时返回码 1 是正常的。若断言失败说明版本不同，停下核对实际文件，不要批量替换。</p>
+<details><summary>自测 · 为什么不直接运行 ros2 param set？</summary><p>插件可能仅在配置阶段读值。运行参数服务接受修改也不能证明算法已使用新值。重启后再核对更容易复现。</p></details><button data-mark="2">标记这部分已读完</button><h2 id="s5"><span>15.5</span>比较两组导航实验</h2><p>A 每轮重新启动第 13 章基础仿真。C 替代原 B，在生成副本的同一窗口启动导航。另开 D 加载本章环境，用前面的参数查询命令核实参数，按第 13 章给初值和第 14 章发同一目标。</p>
+<div class="sample"><div class="row">C · 第一组，下一轮替换为 b.launch.py<button class="copy">复制</button></div><pre><code>ros2 launch "$trial/a.launch.py" rviz:=true</code></pre></div>
+<p>请选择有转角且明显长于 1.3 m 的已知通道。每轮结束，取消残留目标并检查停止，依次结束 C、A。A/B 组交替各做三轮。检查行为树是否回退到未经平滑的路径，无法确认时把该项标成未知。</p><h3>怎样比较两组结果</h3><p>我们先用一组假想记录试算。甲组三次都到达，仿真耗时为 42、44、46 s。乙组两次到达，耗时为 38、40 s，另一次在弯道中止。若只算成功样本，乙组的中位耗时少了 5 s。但在这三次尝试中，它少完成了一次任务。把成功率、成功时耗时和失败位置同时列出，才能说明发生了什么。</p><p>还要确认两次实验确实使用了不同的路径。若所有点都落在起终点保护范围内，或者行为树回退到原路径，修改参数后即使运行时间不同，也很难把差异归因于平滑处理。</p><h2 id="s6"><span>15.6</span>成功率与耗时的统计方法</h2><p>记录成功数、碰撞或急停次数、恢复次数、墙钟和仿真耗时。对同一坐标系的连续位姿用相邻距离累加估计路程。采样太稀会把弯路量短。静止噪声又会把它量长，比较前先统一采样间隔。</p>
+<p>例甲组 3 次都成功，耗时 40、45、80 s，中位数 45 s。乙组 2 次成功、1 次失败，成功耗时 38、40 s。不能因乙组成功样本快就宣布胜出。先看硬性约束，再比较完成率和耗时。</p>
+<details><summary>自测 · 两组完全相同要继续减小参数吗？</summary><p>先确认插件确实被调用、路径有可处理区间且限幅生效。若实际候选偏移不足 1 cm，两组可能天然相同。</p></details>
 
-<h2 id="s2"><span>15.2</span>手算一个中间点</h2><p>先累计相邻点距离，得到沿路径的里程。离两端太近的点跳过。取远离端点的三个等间距点，y 分别为 0、0.10、0 m。权重 1、2、1，平滑候选 y 为 0.05 m。若 x 不变，需要移 0.05 m，受到 0.02 m 限制，实际新 y 为 0.08 m。</p>
-<figure data-lab="smooth" data-unit="mm"><label>允许的最大偏移<input type="range" min="0" max="70" step="1" value="20"></label><meter aria-hidden="true" min="0" max="70" value="20"></meter><output aria-live="polite"></output><figcaption>将上限调到 60 mm，观察何时停止变化。限幅作用在二维位移向量上。</figcaption></figure>
-<details><summary>自测 · 一条 1.2 m 的短路径为什么可能完全没变？</summary><p>两端保护区合计 1.3 m，源码会提前返回成功。成功不等于改动过路径。</p></details>
-
-
-<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
-<footer><a href="../chapter-14/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
-<nav><b>本篇导航</b><a href="#s1">15.1　从配置追到实现</a><a href="#s2">15.2　手算一个中间点</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=15"></script></body></html>
+<h2 id="summary">本章小结</h2><p>从参数文件到实际路径之间，还有插件选择、端点保护、位移限制和失败回退。比较耗时前，我们要先确认平滑器确实修改了目标路段。失败的尝试也要计入总次数。</p><section id="task" class="task"><h2>章末练习　提交一份可回滚的优化建议</h2><p>附参数差异、六次试验记录、失败原因和保留或撤销的判断。写出不需要更改源码的恢复办法。</p><ul><li>源码链路 25 分</li><li>单变量与可复现性 30 分</li><li>指标及失败样本 30 分</li><li>回滚说明 15 分</li></ul><details><summary>参考解答</summary><p>停止试验副本后使用原 nav2_classroom.launch.py，即回到安装包配置。重查 max_shift，并保留差异文件。不足以支持改善时允许结论为证据不足。</p></details></section>
+<h2>实验报告</h2><textarea id="work" aria-label="本章记录"># 第 15 章 · 工程优化
+环境 / 源码版本 / 是否运行：
+版本及副本路径：
+参数差异：
+六轮结果：
+异常与回退：
+结论：
+故障与复查：
+仍缺少的证据：
+</textarea><button id="md">导出 Markdown</button> <small>本浏览器独立保存，请导出留档</small><button data-mark="3">标记这部分已读完</button><p class="smallprint">本章采用 Ubuntu 22.04 与 ROS 2 Humble。文中的演算结果和预期现象可与实验记录对照。源码以链接所指版本为准。</p><footer><a href="../chapter-14/">← 第 14 章</a><a href="#s1">回到章首</a><a class="btn primary" href="../chapter-16/">第 16 章 →</a></footer></main><nav id="outline"><h4>本章目录</h4><div class="progress">阅读进度<span id="count"></span><progress id="progress" max="3" value="0"></progress></div><a href="#s1"><em>15.1</em>从配置追到实现</a><a href="#s2"><em>15.2</em>手算一个中间点</a><a href="#s3"><em>15.3</em>先采集基线</a><a href="#s4"><em>15.4</em>创建对照副本</a><a href="#s5"><em>15.5</em>比较两组导航实验</a><a href="#s6"><em>15.6</em>成功率与耗时的统计方法</a><a href="#summary">本章小结</a><a href="#task">章末练习与实验报告</a></nav></div><script src="../reader.js?v=20"></script></body></html>

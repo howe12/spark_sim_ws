@@ -1,14 +1,11 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一条桌腿，在三种数据里是什么？ · 第 9 章 · 传感器与数据 · Spark</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><style>main,aside,nav{min-width:0}main{overflow-wrap:anywhere}meter,output{display:block;width:100%;margin:12px 0}output{font-weight:bold;color:#115748}.flow{flex-wrap:wrap}.sample pre{white-space:pre;overflow:auto}summary{cursor:pointer}#status{display:block}header,footer{flex-wrap:wrap}figure input{width:100%}</style></head><body data-chapter="9" data-part="1" data-units="10,11">
-<header><a href="../"><b>Spark</b>移动机器人实验室</a><div class="row"><a href="../#map">教室地图</a><a href="../#notes">实验记录</a></div></header>
-<div class="shell"><aside><details id="directory"><summary>第 9 章 · 传感器与数据 <small id="counter"></small></summary><progress id="progress" max="3" value="0"></progress><a class="active" href="./index.html">01　一条桌腿，在三种数据里是什么？</a><a class="" href="./part-2.html">02　从一圈射线找出正前方</a><a class="" href="./part-3.html">03　给一段数据留下可重放的证据</a></details><div class="flow"><a href="../#lesson-10">配套短课 10</a><a href="../#lesson-11">配套短课 11</a></div></aside>
-<main><div class="meta">CHAPTER 09　 /　 传感器与数据　 ·　 01 / 03</div><h1>一条桌腿，在三种数据里是什么？</h1><p class="lead">车停在过道中央，雷达数字一直变，里程计几乎不变。哪一条能回答“书车前方还有多少空间”？</p>
-<details><summary>实验环境与终端准备</summary><p>仅限独立仿真。先完成<a href="../chapter-02/">第 2 章部署</a>。原生 Ubuntu 22.04 打开 Bash，Windows 每个窗口先用 PowerShell 进入 wsl -d Ubuntu-22.04。A、B、C 表示不同窗口。关闭前一章的启动进程，同一时间只保留一套仿真。每个新窗口按<a href="../chapter-02/part-4.html">首次启动</a>加载环境。</p></details>
-<h2 id="s1"><span>9.1</span>先问每个传感器能测什么</h2><p>激光雷达在一个平面内沿不同方向量距离。里程计估计车体位姿和速度。惯性测量单元 IMU 提供角速度、线加速度等信息。看见一条近距离回波，只能说明扫描面内有反射目标，不能直接把它叫作桌腿。</p>
-<div class="flow"><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/urdf/spark_gazebo.urdf.xacro">spark_gazebo.urdf.xacro ↗</a><a href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/test_matrix.csv">test_matrix.csv ↗</a></div>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 9 章　从一帧激光数据读出周围的障碍物 | Spark 移动机器人</title><link rel="stylesheet" href="../chapter-05/book.css?v=5"><link rel="stylesheet" href="../reader.css?v=20"></head><body data-chapter="9" data-units="10,11"><header><a href="../"><b>Spark</b>第 9 章<span class="chapter-title">传感器与数据</span></a><div class="row"><button data-open="book">全部章节</button><button data-open="sections">本章目录</button><a class="extra" href="#task">章末练习</a></div></header><div class="shell"><aside><h4>基础与通信</h4><a href="../chapter-01/"><em>01</em>认识机器人</a><a href="../chapter-02/"><em>02</em>部署开发环境</a><a href="../chapter-03/"><em>03</em>ROS 2 通信</a><a href="../chapter-04/"><em>04</em>Python 节点</a><h4>建模与运动</h4><a href="../chapter-05/"><em>05</em>URDF 与 Xacro</a><a href="../chapter-06/"><em>06</em>物理仿真</a><a href="../chapter-07/"><em>07</em>差速运动学</a><a href="../chapter-08/"><em>08</em>运动控制与绕场</a><h4>感知与建图</h4><a class="active" aria-current="page" href="../chapter-09/"><em>09</em>传感器与数据</a><a href="../chapter-10/"><em>10</em>空间坐标与 TF</a><a href="../chapter-11/"><em>11</em>SLAM 原理</a><a href="../chapter-12/"><em>12</em>建图实践</a><h4>定位与导航</h4><a href="../chapter-13/"><em>13</em>自主定位</a><a href="../chapter-14/"><em>14</em>规划与导航</a><a href="../chapter-15/"><em>15</em>工程优化</a><a href="../chapter-16/"><em>16</em>综合巡检</a><h4>三维视觉</h4><a href="../chapter-17/"><em>17</em>RGB-D 视觉</a><a href="../chapter-18/"><em>18</em>三维建图</a></aside><main><div class="meta">移动机器人仿真与自主导航　 /　 第 9 章</div><h1>从一帧激光数据读出周围的障碍物</h1><p class="lead">一排数中最小的一项是 0.42 m。它来自正前方的桌腿，还是身后的墙面？距离值本身没有方向。我们还需要知道数组从哪一侧开始、相邻两项相差多大的角度，以及测量发生在什么时候。</p><p>本章把一帧 LaserScan 还原成一束束有方向的射线，写一个只读程序找出前方扇区内最近的有效回波，最后用录制和回放复查结果。</p><details><summary>实验准备与终端命令</summary><p>本章使用已完成第 2 章部署的独立仿真环境。原生 Ubuntu 22.04 打开 Bash，Windows 在每个 PowerShell 窗口先运行 <code>wsl -d Ubuntu-22.04</code>。A、B、C、D 分别代表不同终端。先结束上一组实验，同一时间只运行一个仿真世界。每个新终端分别执行以下命令，确保没有连接真实硬件。</p><div class="sample"><div class="row">每个新 Ubuntu 终端先运行 · Bash<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
+export ROS_LOCALHOST_ONLY=1</code></pre></div></details><h2 id="s1"><span>9.1</span>先问每个传感器能测什么</h2><p>激光雷达在一个平面内沿不同方向量距离。里程计估计车体位姿和速度。惯性测量单元 IMU 提供角速度、线加速度等信息。看见一条近距离回波，只能说明扫描面内有反射目标，不能直接把它叫作桌腿。</p>
+<div class="flow"><a target="_blank" rel="noopener" href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/src/spark_gazebo/urdf/spark_gazebo.urdf.xacro">spark_gazebo.urdf.xacro ↗</a><a target="_blank" rel="noopener" href="https://github.com/howe12/spark_sim_ws/blob/c21535e4ab92f4f728a248db6e360702b1a0870e/test_matrix.csv">test_matrix.csv ↗</a></div>
 <div class="flow"><span>ray → /scan</span> → <span>diff_drive → /odom</span> → <span>imu_plugin → /imu_data</span></div>
-<p>源码中三个更新目标依次为 12、50、100 Hz。测试表 C-01 的期望栏把雷达粗写成约 10 Hz，B-02 历史记录约 11.9 Hz。报告中分别写配置、历史样本和自己的观察值。</p>
-
-<h2 id="s2"><span>9.2</span>从名字核对类型与时刻</h2><div class="sample"><div class="row">A · 单独启动基础仿真，保持运行<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
+<p>源码中三个更新目标依次为 12、50、100 Hz。测试表 C-01 的期望栏把雷达粗写成约 10 Hz，B-02 历史记录约 11.9 Hz。报告中分别写配置、历史样本和自己的观察值。</p><h2 id="s2"><span>9.2</span>从名字核对类型与时刻</h2><div class="sample"><div class="row">A · 单独启动基础仿真，保持运行<button class="copy">复制</button></div><pre><code>cd "$HOME/spark_sim_ws"
 source /opt/ros/humble/setup.bash
 source install/setup.bash
 export ROS_DOMAIN_ID=77 GAZEBO_MASTER_URI=http://127.0.0.1:11377
@@ -23,10 +20,54 @@ export ROS_LOCALHOST_ONLY=1</code></pre></div>
   ros2 topic type "$t"
   ros2 topic echo "$t" --once --field header --qos-reliability best_effort
 done</code></pre></div>
-<p>预期类型末尾分别是 LaserScan、Odometry 和 Imu。记录 frame_id，尤其 IMU_link 的大小写。三次 echo 先后启动，不能把这三个时间戳当成同步观测。</p>
-<details><summary>自测 · 车静止时 IMU 三轴加速度必须全为零吗？</summary><p>要看重力与传感器坐标的约定。静止时也可能看到重力相关分量。先比较角速度、姿态和静止基线。</p></details>
+<p>预期类型末尾分别是 LaserScan、Odometry 和 Imu。记录 <code>frame_id</code>，尤其 IMU_link 的大小写。三次 echo 先后启动，不能把这三个时间戳当成同步观测。</p>
+<h3>三种传感器看到的是同一次运动吗</h3><p>假设小车以 0.5 rad/s 向左转。雷达帧与里程计记录相差 0.08 s，期间车头已经转过 0.04 rad。对于 3 m 外的墙角，横向差异约 3 × sin(0.04) = 0.12 m。静止时两组数据看起来对得很好，一转弯墙面就变厚，这时值得先看时间戳。</p><p>LaserScan 的 header.stamp 表示第一束光的采样时刻。若设备给出了有效的 <code>time_increment</code>，第 i 束的时刻可估为起始时刻加 i 倍的束间时间。仿真或某些驱动可能把它填成零，仅凭整帧发布频率无法还原逐束时序。</p><details><summary>自测 · 车静止时 IMU 三轴加速度必须全为零吗？</summary><p>要看重力与传感器坐标的约定。静止时也可能看到重力相关分量。先比较角速度、姿态和静止基线。</p></details><button data-mark="1">标记这部分已读完</button><h2 id="s3"><span>9.3</span>数组下标与扫描方向</h2><p>配置给出 720 个采样方向，范围约 −π 到 +π，量程 0.10 到 12 m。数组从 0 计。消息给出的第 i 束方向 θᵢ = <code>angle_min</code> + i × <code>angle_increment</code>，单位 rad。以实际消息为准，端点是否包含会影响步长。</p>
+<figure data-lab="beam" data-unit="号"><label>教学模型的束索引<input type="range" min="0" max="719" step="1" value="360"></label><meter aria-hidden="true" min="0" max="719" value="360"></meter><output aria-live="polite"></output><figcaption><b>图 9-1</b>　假定包含两端，所以有 719 个间隔。试 359 与 360，哪一束刚好是 0°？</figcaption></figure>
+<p>正前方用角度 0，左边取正。与其固定取一个下标，不如选 |θ| ≤ 10° 的扇区。先筛掉无穷、NaN 和量程外数值，再比较剩余距离。</p><h3>从五束光开始计算</h3><figure class="plate"><svg role="img" aria-label="从上方观察，车头朝上。图中只标示方向，射线长度不表示距离。" viewBox="0 0 610 268" xmlns="http://www.w3.org/2000/svg"><path d="M305 227L470.4108521228278 131.5" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M470.4108521228278 131.5L465.03814663898845 139.934099583472" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M470.4108521228278 131.5L460.4203548835736 131.93584964432085" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><text x="470.4108521228278" y="119.5" text-anchor="middle" fill="#087965" font-size="17" font-weight="550">-60°</text><path d="M305 227L400.5 61.589147877172195" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M400.5 61.589147877172195L400.06415035567915 71.57964511642638" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M400.5 61.589147877172195L392.065900416528 66.96185336101155" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><text x="400.5" y="49.589147877172195" text-anchor="middle" fill="#087965" font-size="17" font-weight="550">-30°</text><path d="M305 227L305 36" stroke="#c05228" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M305 36L309.6177917554148 44.869949227792844" stroke="#c05228" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M305 36L300.3822082445852 44.869949227792844" stroke="#c05228" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><text x="305" y="24" text-anchor="middle" fill="#c05228" font-size="17" font-weight="550">0°</text><path d="M305 227L209.5 61.589147877172195" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M209.5 61.589147877172195L217.934099583472 66.96185336101155" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M209.5 61.589147877172195L209.93584964432085 71.57964511642638" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><text x="209.5" y="49.589147877172195" text-anchor="middle" fill="#087965" font-size="17" font-weight="550">+30°</text><path d="M305 227L139.58914787717222 131.5" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M139.58914787717222 131.5L149.5796451164264 131.93584964432085" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><path d="M139.58914787717222 131.5L144.96185336101158 139.934099583472" stroke="#087965" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray=""/><text x="139.58914787717222" y="119.5" text-anchor="middle" fill="#087965" font-size="17" font-weight="550">+60°</text><circle cx="305" cy="227" r="5" fill="#087965" stroke="none" stroke-width="2"/><text x="305" y="256" text-anchor="middle" fill="#163d43" font-size="17" font-weight="550">雷达</text><text x="93" y="194" text-anchor="middle" fill="#087965" font-size="17" font-weight="550">左侧为正</text><text x="520" y="194" text-anchor="middle" fill="#087965" font-size="17" font-weight="550">右侧为负</text></svg><figcaption><b>图 9-2</b>　从上方观察，车头朝上。图中只标示方向，射线长度不表示距离。</figcaption></figure><p>为便于手算，设起始角为 −60°，相邻两束相差 30°。第 0 到第 4 束依次指向 −60°、−30°、0°、30°、60°。若距离依次为 0.42、1.20、2.00、1.80、无穷大，整帧最小值在右侧，正前方 ±10° 范围内却只有 2.00 m 那一束。</p><p>若把第 2 束也改成无穷大，这个扇区就没有可供比较的有效回波。程序应当报告缺测。把它记成 0 m 会虚构一个紧贴车身的障碍，把它记成量程上限又会把未知区域当成空地。</p><h2 id="s4"><span>9.4</span>写一个单帧检查器</h2><p>B 在工作区运行下方程序。它只订阅，不发速度。读不到帧时 8 秒后退出。</p>
+<div class="sample"><div class="row">Ubuntu · Bash<button class="copy">复制</button></div><pre><code>/usr/bin/python3 - &lt;&lt;'PY'
+import math, rclpy
+from sensor_msgs.msg import LaserScan
+from rclpy.qos import qos_profile_sensor_data
+rclpy.init()
+node = rclpy.create_node('front_sample')
+def sample(m):
+    valid = []
+    for i, r in enumerate(m.ranges):
+        a = m.angle_min + i*m.angle_increment
+        if abs(a) &lt;= math.radians(10) and math.isfinite(r):
+            if m.range_min &lt;= r &lt;= m.range_max:
+                valid.append((r, i))
+    print(m.header.frame_id, len(m.ranges), m.angle_increment)
+    print('nearest (m, index):', min(valid) if valid else 'unknown')
+sub = node.create_subscription(LaserScan, '/scan', sample,
+                               qos_profile_sensor_data)
+try:
+    rclpy.spin_once(node, timeout_sec=8.0)
+finally:
+    node.destroy_node()
+    rclpy.shutdown()
+PY</code></pre></div>
+<p>预期先打印雷达坐标、长度和步长，再显示最近距离和索引。完全无输出先查 <code>/scan</code> 的发布端和域号。unknown 表示收到消息但扇区没有有效距离。不要把未知当成前方安全。</p>
+<h3>从单束测量到车体宽度</h3><p>扇形会随距离变宽。在前方 0.5 m 处，左右各 10° 的扇区半宽只有 0.5 × tan 10° ≈ 0.088 m。若车体半宽为 0.18 m，扇区外的障碍仍可能擦到车侧。前方最小值适合做测距练习，不能直接拿它判断整车能否通过。</p><details><summary>自测 · 为什么一根低矮的横杆可能漏检？</summary><p>二维射线在固定高度扫过。物体低于或高于这一平面时可能不相交。还要核对车体碰撞范围。</p></details><button data-mark="2">标记这部分已读完</button><h2 id="s5"><span>9.5</span>先决定录多少</h2><p>按每秒 12 帧、每帧 720 个 4 字节距离，10 秒仅 ranges 约 345600 字节。还要算消息头、强度、其他话题和存储开销。不要据此估算相机包。</p>
+<div class="sample"><div class="row">B · 记录约十秒，Ctrl+C 后等写完<button class="copy">复制</button></div><pre><code>cd ~
+df -h .
+bagdir=$(mktemp -d "$HOME/book-bag.XXXXXX")
+echo "$bagdir"
+ros2 bag record -o "$bagdir/pass" /scan /odom /imu_data /tf /tf_static</code></pre></div>
+<div class="sample"><div class="row">B · 原窗口查元数据<button class="copy">复制</button></div><pre><code>ros2 bag info "$bagdir/pass"</code></pre></div>
+<p>检查持续时间、每种类型和消息数量。若无 ros2 bag，检查 ros-humble-ros2bag 和 ros-humble-rosbag2-storage-default-plugins 是否安装。/tf_static 可能只有少量样本，要单独核对。</p><h2 id="s6"><span>9.6</span>隔离回放</h2><p>先结束 A。B 在原窗口回放，C 加载本章环境并在播放时测频，若错过可再播一次。不要把回放和实时仿真混在同一通信域。</p>
+<div class="sample"><div class="row">B · 播放至结束<button class="copy">复制</button></div><pre><code>ros2 bag play "$bagdir/pass"</code></pre></div>
+<div class="sample"><div class="row">C · 结束后 Ctrl+C<button class="copy">复制</button></div><pre><code>ros2 topic hz /scan</code></pre></div>
+<p>回放重发原数据，时间戳可能早于当前系统时间。这里仅比较计数与相邻间隔，不用它驱动车。记录目录并按需归档。</p>
+<details><summary>自测 · 袋里有 120 帧就证明没有掉帧吗？</summary><p>平均频率无法揭示局部停顿。还要检查相邻 stamp 的最大间隔和是否存在倒退。</p></details>
 
-
-<p><small id="status">依据 main · c21535e。算例为推算，运行现象为预期。仓库历史测试与个人结果请分栏记录，ROS 验收交由 DSH。</small></p>
-<footer><a href="../chapter-08/">← 上一章</a><button id="mark">本篇已学完</button><a class="btn primary" href="./part-2.html">下一篇 →</a></footer></main>
-<nav><b>本篇导航</b><a href="#s1">9.1　先问每个传感器能测什么</a><a href="#s2">9.2　从名字核对类型与时刻</a><a href="./part-3.html#task">迁移任务与报告</a></nav></div><script src="../workshop.js?v=10"></script></body></html>
+<h2 id="summary">本章小结</h2><p>数组下标决定了从哪个方向读取距离，时间戳决定了这次观测属于哪一刻。前方扇区若没有有效测量，应保留缺测状态。回放时同时保留坐标变换和时间信息，才有条件重新解释这些距离。</p><section id="task" class="task"><h2>章末练习　为窄门选观测扇区</h2><p>在相同记录中比较 ±5° 与 ±20° 的有效束数、最近距离和异常空窗，解释门柱为何可能只出现在宽扇区。</p><ul><li>索引换算 25 分</li><li>有效性过滤 25 分</li><li>同帧比较 30 分</li><li>局限及复现 20 分</li></ul><details><summary>参考解答</summary><p>可在同一回调里对两种角宽分别统计。宽扇区包含窄扇区，若窄区有有效值，宽区最小值不会更大。两区都空时应报告未知。</p></details></section>
+<h2>实验报告</h2><textarea id="work" aria-label="本章记录"># 第 9 章 · 传感器与数据
+环境 / 源码版本 / 是否运行：
+话题与时间：
+雷达步长：
+扇区计数与距离：
+记录路径和回放结果：
+故障与复查：
+仍缺少的证据：
+</textarea><button id="md">导出 Markdown</button> <small>本浏览器独立保存，请导出留档</small><button data-mark="3">标记这部分已读完</button><p class="smallprint">本章采用 Ubuntu 22.04 与 ROS 2 Humble。文中的演算结果和预期现象可与实验记录对照。源码以链接所指版本为准。</p><footer><a href="../chapter-08/">← 第 8 章</a><a href="#s1">回到章首</a><a class="btn primary" href="../chapter-10/">第 10 章 →</a></footer></main><nav id="outline"><h4>本章目录</h4><div class="progress">阅读进度<span id="count"></span><progress id="progress" max="3" value="0"></progress></div><a href="#s1"><em>9.1</em>先问每个传感器能测什么</a><a href="#s2"><em>9.2</em>从名字核对类型与时刻</a><a href="#s3"><em>9.3</em>数组下标与扫描方向</a><a href="#s4"><em>9.4</em>写一个单帧检查器</a><a href="#s5"><em>9.5</em>先决定录多少</a><a href="#s6"><em>9.6</em>隔离回放</a><a href="#summary">本章小结</a><a href="#task">章末练习与实验报告</a></nav></div><script src="../reader.js?v=20"></script></body></html>
